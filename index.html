@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Production-ready, ultra-responsive Portfolio Screener & Live Equity Tracker with Indian & US market hours gating, Google Finance EOD verification, AMFI NAV feeds, and live USD/INR conversions.">
+  <title>Portfolio Screener &amp; Live Equity Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Top Global Header -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="20" x2="12" y2="10"></line>
+            <line x1="18" y1="20" x2="18" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="16"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-wrap">
+            <span class="brand-title">PORTFOLIO SCREENER</span>
+            <span class="live-pulse-badge" id="globalLiveBadge">
+              <span class="pulse-dot"></span>
+              <span class="pulse-text">LIVE FEED</span>
+            </span>
+          </div>
+          <span class="brand-subtitle">Cross-Market Live Equity &amp; Portfolio Tracker</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- USD/INR FX Widget -->
+        <div class="fx-rate-pill" title="Auto-synced live USD to INR conversion rate">
+          <div class="fx-label">
+            <span class="fx-flag">🇺🇸/🇮🇳</span>
+            <span>USD/INR</span>
+          </div>
+          <div class="fx-input-wrap">
+            <span class="fx-symbol">₹</span>
+            <input type="number" id="fxRateInput" step="0.01" min="50" max="150" value="86.42" title="Click to override USD/INR exchange rate">
+          </div>
+          <span class="fx-sync-tag" id="fxStatusTag">LIVE</span>
+        </div>
+
+        <!-- Sync Button -->
+        <button id="syncNowBtn" class="btn btn-secondary sync-btn" title="Sync real-time prices from Yahoo Finance, AMFI, and FX">
+          <svg class="btn-icon sync-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+          </svg>
+          <span>Sync Real-Time</span>
+        </button>
+
+        <!-- Live Feed On/Pause Toggle -->
+        <button id="liveFeedToggleBtn" class="btn btn-secondary feed-toggle-btn active" title="Toggle real-time streaming market ticks">
+          <span class="feed-indicator"></span>
+          <span id="feedToggleText">Feed: ON</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="themeToggleBtn" class="btn btn-icon theme-btn" aria-label="Toggle Night/Day Mode" title="Toggle Theme">
+          <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <!-- Action Buttons -->
+        <div class="action-btn-group">
+          <button id="addHoldingBtn" class="btn btn-primary" title="Add a custom investment holding">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add Holding</span>
+          </button>
+          <button id="exportCsvBtn" class="btn btn-secondary" title="Export current portfolio snapshot to CSV">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export CSV</span>
+          </button>
+          <button id="resetDataBtn" class="btn btn-ghost" title="Reset all holdings to baseline portfolio">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+              <path d="M3 21v-5h5"></path>
+            </svg>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Market Hours & Gating Status Strip -->
+    <section class="market-strip-section" aria-label="Market Status and Operating Hours">
+      <div class="market-strip-grid">
+        <!-- India Market Card -->
+        <div class="market-card" id="cardMarketIndia">
+          <div class="market-card-top">
+            <div class="market-name">
+              <span class="flag-icon">🇮🇳</span>
+              <strong>NSE / BSE (India)</strong>
+            </div>
+            <span class="status-pill status-closed" id="inStatusBadge">
+              <span class="status-dot"></span>
+              <span id="inStatusText">Closed &amp; Frozen</span>
+            </span>
+          </div>
+          <div class="market-card-details">
+            <div class="timing-info">
+              <span class="clock-label">IST Time:</span>
+              <span class="mono-val" id="istClock">--:--:--</span>
+            </div>
+            <div class="timing-info">
+              <span class="clock-label">Hours:</span>
+              <span>09:15 – 15:30 IST (Mon–Fri)</span>
+            </div>
+            <div class="rule-hint" id="inRuleHint">Market closed. Indian prices frozen until 09:15 IST.</div>
+          </div>
+        </div>
+
+        <!-- US Market Card -->
+        <div class="market-card" id="cardMarketUS">
+          <div class="market-card-top">
+            <div class="market-name">
+              <span class="flag-icon">🇺🇸</span>
+              <strong>NYSE / NASDAQ (US)</strong>
+            </div>
+            <span class="status-pill status-open" id="usStatusBadge">
+              <span class="status-dot"></span>
+              <span id="usStatusText">Live Market Open</span>
+            </span>
+          </div>
+          <div class="market-card-details">
+            <div class="timing-info">
+              <span class="clock-label">EST Time:</span>
+              <span class="mono-val" id="estClock">--:--:--</span>
+            </div>
+            <div class="timing-info">
+              <span class="clock-label">Hours:</span>
+              <span>09:30 – 16:00 EST (Mon–Fri)</span>
+            </div>
+            <div class="rule-hint" id="usRuleHint">Market active. Streaming live USD ticks.</div>
+          </div>
+        </div>
+
+        <!-- Mutual Funds Daily 8:00 AM IST Status -->
+        <div class="market-card" id="cardMarketMF">
+          <div class="market-card-top">
+            <div class="market-name">
+              <span class="flag-icon">📊</span>
+              <strong>Mutual Funds (AMFI)</strong>
+            </div>
+            <span class="status-pill status-info" id="mfStatusBadge">
+              <span class="status-dot"></span>
+              <span>8:00 AM IST Daily NAV</span>
+            </span>
+          </div>
+          <div class="market-card-details">
+            <div class="timing-info">
+              <span class="clock-label">Cadence:</span>
+              <span>End-Of-Day AMFI File</span>
+            </div>
+            <div class="timing-info">
+              <span class="clock-label">Status:</span>
+              <span id="mfStatusDetail">Frozen Intraday (Safe)</span>
+            </div>
+            <div class="rule-hint">Mutual funds strictly never tick intraday.</div>
+          </div>
+        </div>
+
+        <!-- Google Finance Verification Status -->
+        <div class="market-card" id="cardMarketGF">
+          <div class="market-card-top">
+            <div class="market-name">
+              <span class="flag-icon">✓</span>
+              <strong>Google Finance Cross-Check</strong>
+            </div>
+            <span class="status-pill status-verified" id="gfStatusBadge">
+              <span class="status-dot"></span>
+              <span>EOD Verified &lt;1%</span>
+            </span>
+          </div>
+          <div class="market-card-details">
+            <div class="timing-info">
+              <span class="clock-label">Rule:</span>
+              <span>1-Hr Post-Close Verification</span>
+            </div>
+            <div class="timing-info">
+              <span class="clock-label">Feed Guard:</span>
+              <span>0.25x – 3.0x Scale Filter</span>
+            </div>
+            <div class="rule-hint" id="gfRuleHint">Prices validated against Yahoo &amp; Google Finance.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Consolidated KPI Grid -->
+    <section class="kpi-section" aria-label="Consolidated Key Performance Indicators">
+      <div class="kpi-grid">
+        <!-- KPI 1: Current Portfolio Value -->
+        <div class="kpi-card" id="kpiTotalValue">
+          <div class="kpi-header">
+            <span class="kpi-title">TOTAL CURRENT VALUE</span>
+            <div class="kpi-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-value mono-val" id="valTotalCurrent">₹0.00</div>
+            <div class="kpi-subtext">
+              <span>Invested:</span>
+              <strong class="mono-val" id="valTotalInvested">₹0.00</strong>
+            </div>
+          </div>
+          <div class="kpi-footer">
+            <span class="kpi-badge neutral">Indian &amp; US Portfolios Combined</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: Total Unrealized P&L -->
+        <div class="kpi-card" id="kpiUnrealizedPL">
+          <div class="kpi-header">
+            <span class="kpi-title">UNREALIZED P&amp;L</span>
+            <div class="kpi-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+              </svg>
+            </div>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-value mono-val" id="valUnrealizedPL">₹0.00</div>
+            <div class="kpi-subtext">
+              <span id="badgeUnrealizedPercent" class="return-chip positive">+0.00%</span>
+              <span>on active open positions</span>
+            </div>
+          </div>
+          <div class="kpi-footer">
+            <span class="kpi-badge" id="unrealizedBadgeDesc">Live market valuation</span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Realized Profits -->
+        <div class="kpi-card" id="kpiRealizedPL">
+          <div class="kpi-header">
+            <span class="kpi-title">REALIZED PROFITS</span>
+            <div class="kpi-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 14 14"></polyline>
+              </svg>
+            </div>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-value mono-val positive" id="valRealizedPL">+₹2,964.00</div>
+            <div class="kpi-subtext">
+              <span>Closed Trades:</span>
+              <strong class="mono-val" id="valClosedTradesCount">1 position</strong>
+            </div>
+          </div>
+          <div class="kpi-footer">
+            <span class="kpi-badge positive">Booked &amp; Settled (Jio Platforms)</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Net Overall Return -->
+        <div class="kpi-card highlight-card" id="kpiNetReturn">
+          <div class="kpi-header">
+            <span class="kpi-title">NET OVERALL RETURN</span>
+            <div class="kpi-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 20V10"></path>
+                <path d="M12 20V4"></path>
+                <path d="M6 20v-6"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-value mono-val" id="valNetReturn">₹0.00</div>
+            <div class="kpi-subtext">
+              <span id="badgeNetReturnPercent" class="return-chip positive">+0.00%</span>
+              <span>Unrealized + Realized</span>
+            </div>
+          </div>
+          <div class="kpi-footer">
+            <span class="kpi-badge neutral">Total Cumulative Gain</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Asset Class Performance Breakdown -->
+    <section class="breakdown-section" aria-label="Asset Class Performance Breakdown">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h2 class="section-title">Asset Class Performance Breakdown</h2>
+          <p class="section-desc">Segmented capital allocation, performance metrics, and net returns by instrument tier</p>
+        </div>
+      </div>
+      <div class="breakdown-grid">
+        <!-- 1: Indian Stocks & ETFs -->
+        <div class="breakdown-card" id="cardClassIndianEquities">
+          <div class="breakdown-card-header">
+            <div class="class-title-group">
+              <span class="class-dot dot-indian"></span>
+              <h3>Indian Stocks &amp; ETFs</h3>
+            </div>
+            <span class="asset-count-pill" id="countIndianEquities">6 Assets</span>
+          </div>
+          <div class="breakdown-stats">
+            <div class="stat-row">
+              <span class="stat-label">Current Value</span>
+              <span class="stat-val mono-val" id="valClassIndianCurrent">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Invested Capital</span>
+              <span class="stat-val mono-val text-muted" id="valClassIndianInvested">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Unrealized P&amp;L</span>
+              <span class="stat-val mono-val" id="valClassIndianUnrealized">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Realized P&amp;L</span>
+              <span class="stat-val mono-val positive" id="valClassIndianRealized">+₹2,964.00</span>
+            </div>
+            <div class="stat-row total-highlight">
+              <span class="stat-label">Net Overall Return</span>
+              <span class="stat-val mono-val" id="valClassIndianNet">₹0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2: Mutual Funds -->
+        <div class="breakdown-card" id="cardClassMutualFunds">
+          <div class="breakdown-card-header">
+            <div class="class-title-group">
+              <span class="class-dot dot-mf"></span>
+              <h3>Mutual Funds</h3>
+            </div>
+            <span class="asset-count-pill" id="countMutualFunds">3 Assets</span>
+          </div>
+          <div class="breakdown-stats">
+            <div class="stat-row">
+              <span class="stat-label">Current Value</span>
+              <span class="stat-val mono-val" id="valClassMfCurrent">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Invested Capital</span>
+              <span class="stat-val mono-val text-muted" id="valClassMfInvested">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Unrealized P&amp;L</span>
+              <span class="stat-val mono-val" id="valClassMfUnrealized">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Realized P&amp;L</span>
+              <span class="stat-val mono-val text-muted" id="valClassMfRealized">₹0.00</span>
+            </div>
+            <div class="stat-row total-highlight">
+              <span class="stat-label">Net Overall Return</span>
+              <span class="stat-val mono-val" id="valClassMfNet">₹0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3: US Equities -->
+        <div class="breakdown-card" id="cardClassUsEquities">
+          <div class="breakdown-card-header">
+            <div class="class-title-group">
+              <span class="class-dot dot-us"></span>
+              <h3>US Equities &amp; ETFs</h3>
+            </div>
+            <span class="asset-count-pill" id="countUsEquities">8 Assets</span>
+          </div>
+          <div class="breakdown-stats">
+            <div class="stat-row">
+              <span class="stat-label">Current Value</span>
+              <span class="stat-val mono-val" id="valClassUsCurrent">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Invested (Sched FA)</span>
+              <span class="stat-val mono-val text-muted" id="valClassUsInvested">₹1,03,829.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Unrealized P&amp;L</span>
+              <span class="stat-val mono-val" id="valClassUsUnrealized">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Realized P&amp;L</span>
+              <span class="stat-val mono-val text-muted" id="valClassUsRealized">₹0.00</span>
+            </div>
+            <div class="stat-row total-highlight">
+              <span class="stat-label">Net Overall Return</span>
+              <span class="stat-val mono-val" id="valClassUsNet">₹0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4: Consolidated Total -->
+        <div class="breakdown-card consolidated-summary-card" id="cardClassConsolidated">
+          <div class="breakdown-card-header">
+            <div class="class-title-group">
+              <span class="class-dot dot-consolidated"></span>
+              <h3>Consolidated Total</h3>
+            </div>
+            <span class="asset-count-pill" id="countTotalAssets">17 Assets</span>
+          </div>
+          <div class="breakdown-stats">
+            <div class="stat-row">
+              <span class="stat-label">Current Value</span>
+              <span class="stat-val mono-val" id="valClassConsCurrent">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Invested Capital</span>
+              <span class="stat-val mono-val text-muted" id="valClassConsInvested">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Unrealized P&amp;L</span>
+              <span class="stat-val mono-val" id="valClassConsUnrealized">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Realized P&amp;L</span>
+              <span class="stat-val mono-val positive" id="valClassConsRealized">+₹2,964.00</span>
+            </div>
+            <div class="stat-row total-highlight">
+              <span class="stat-label">Net Overall Return</span>
+              <span class="stat-val mono-val" id="valClassConsNet">₹0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visualizations: Donut Chart & Movers -->
+    <section class="analytics-section" aria-label="Portfolio Allocation and Market Movers">
+      <div class="analytics-grid">
+        <!-- Interactive Donut Chart Container -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title-wrap">
+              <h3 class="card-heading">Asset Allocation Distribution</h3>
+              <p class="card-subheading">Interactive allocation breakdown with dynamic weighting</p>
+            </div>
+            <!-- Chart Toggle: By Account vs By Asset Class -->
+            <div class="chart-toggle-group">
+              <button class="toggle-btn active" id="chartToggleAccount">By Account</button>
+              <button class="toggle-btn" id="chartToggleClass">By Asset Class</button>
+            </div>
+          </div>
+
+          <div class="chart-body">
+            <div class="donut-svg-wrapper" id="donutWrapper">
+              <svg id="donutSvg" viewBox="0 0 320 320" width="100%" height="260">
+                <!-- Dynamic SVG Donut Slices injected here -->
+              </svg>
+              <div class="donut-center-info" id="donutCenterInfo">
+                <span class="center-sub">Total Value</span>
+                <span class="center-val mono-val" id="donutCenterVal">₹0.00</span>
+                <span class="center-meta" id="donutCenterMeta">All Holdings</span>
+              </div>
+            </div>
+            <div class="chart-legend" id="chartLegend">
+              <!-- Dynamic Legend Items -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Gainers & Laggards Section -->
+        <div class="movers-card">
+          <div class="movers-header">
+            <h3 class="card-heading">Top Gainers &amp; Laggards</h3>
+            <p class="card-subheading">Best and worst performers by cumulative return percentage</p>
+          </div>
+          <div class="movers-body">
+            <!-- Top Gainers List -->
+            <div class="movers-column">
+              <div class="movers-column-title gainer-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                  <polyline points="17 6 23 6 23 12"></polyline>
+                </svg>
+                <span>Top Gainers</span>
+              </div>
+              <ul class="movers-list" id="topGainersList">
+                <!-- Injected via JS -->
+              </ul>
+            </div>
+
+            <!-- Top Laggards List -->
+            <div class="movers-column">
+              <div class="movers-column-title laggard-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline>
+                  <polyline points="17 18 23 18 23 12"></polyline>
+                </svg>
+                <span>Top Laggards</span>
+              </div>
+              <ul class="movers-list" id="topLaggardsList">
+                <!-- Injected via JS -->
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screener Table & Filter Bar -->
+    <section class="screener-section" aria-label="Portfolio Screener Table and Filters">
+      <!-- Account Tab Navigation (4 Specific Tabs) -->
+      <div class="portfolio-tabs-container">
+        <nav class="portfolio-tabs" id="portfolioTabs" aria-label="Portfolio selection tabs">
+          <button class="portfolio-tab active" data-tab="all">
+            <span class="tab-label">All Holdings</span>
+            <span class="tab-badge" id="tabCountAll">17</span>
+          </button>
+          <button class="portfolio-tab" data-tab="indian">
+            <span class="tab-flag">🇮🇳</span>
+            <span class="tab-label">Indian Portfolio</span>
+            <span class="tab-sub">(Upstox 6SAZWP - Uday Gurtoo)</span>
+            <span class="tab-badge" id="tabCountIndian">9</span>
+          </button>
+          <button class="portfolio-tab" data-tab="us">
+            <span class="tab-flag">🇺🇸</span>
+            <span class="tab-label">US Equities</span>
+            <span class="tab-sub">(INDmoney 366136684)</span>
+            <span class="tab-badge" id="tabCountUs">8</span>
+          </button>
+          <button class="portfolio-tab" data-tab="realized">
+            <span class="tab-flag">✓</span>
+            <span class="tab-label">Realized Trades</span>
+            <span class="tab-badge" id="tabCountRealized">1</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Controls & Filter Bar -->
+      <div class="filter-bar">
+        <div class="search-input-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search by asset name, ticker symbol, or ISIN..." autocomplete="off">
+          <button id="clearSearchBtn" class="clear-search-btn" title="Clear search" style="display:none;">&times;</button>
+        </div>
+
+        <div class="filter-controls-group">
+          <!-- Asset Class Filter -->
+          <div class="select-wrap">
+            <label for="filterAssetClass" class="sr-only">Filter by Asset Class</label>
+            <select id="filterAssetClass">
+              <option value="all">All Asset Classes</option>
+              <option value="Equity">Direct Equity</option>
+              <option value="ETF">ETF</option>
+              <option value="Mutual Fund">Mutual Fund</option>
+              <option value="Gold">Gold</option>
+            </select>
+          </div>
+
+          <!-- P&L Filter -->
+          <div class="select-wrap">
+            <label for="filterPL" class="sr-only">Filter by P&amp;L</label>
+            <select id="filterPL">
+              <option value="all">All P&amp;L States</option>
+              <option value="profit">In Profit (&gt; 0%)</option>
+              <option value="loss">In Loss (&lt; 0%)</option>
+              <option value="big-movers">Big Movers (±15%)</option>
+            </select>
+          </div>
+
+          <!-- Multi-column Sort -->
+          <div class="select-wrap">
+            <label for="sortBySelect" class="sr-only">Sort By</label>
+            <select id="sortBySelect">
+              <option value="value-desc">Current Value (High &rarr; Low)</option>
+              <option value="value-asc">Current Value (Low &rarr; High)</option>
+              <option value="return-desc">Return % (High &rarr; Low)</option>
+              <option value="return-asc">Return % (Low &rarr; High)</option>
+              <option value="pl-desc">Unrealized P&amp;L (High &rarr; Low)</option>
+              <option value="pl-asc">Unrealized P&amp;L (Low &rarr; High)</option>
+              <option value="invested-desc">Invested Amount (High &rarr; Low)</option>
+              <option value="name-asc">Asset Name (A &rarr; Z)</option>
+            </select>
+          </div>
+
+          <!-- Filter Summary Tag -->
+          <div class="filter-summary">
+            <span id="filteredCountText">Showing 17 holdings</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Holdings Table Container -->
+      <div class="table-container" id="activeHoldingsTableWrap">
+        <table class="screener-table" id="holdingsTable">
+          <thead>
+            <tr>
+              <th data-sort="portfolio">Portfolio</th>
+              <th data-sort="name">Asset Name &amp; ISIN</th>
+              <th data-sort="ticker">Ticker / Feed</th>
+              <th data-sort="type">Type</th>
+              <th data-sort="qty" class="text-right">Qty</th>
+              <th data-sort="avgBuy" class="text-right">Buy Price</th>
+              <th data-sort="currentPrice" class="text-right">CMP (Live)</th>
+              <th data-sort="invested" class="text-right">Invested</th>
+              <th data-sort="currentVal" class="text-right">Current Value</th>
+              <th data-sort="unrealizedPL" class="text-right">Unrealized P&amp;L</th>
+              <th data-sort="returnPct" class="text-right">Return %</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="holdingsTableBody">
+            <!-- Dynamically generated rows -->
+          </tbody>
+        </table>
+        <div class="empty-state" id="holdingsEmptyState" style="display:none;">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
+          </svg>
+          <h4>No matching holdings found</h4>
+          <p>Try clearing your search query or relaxing filter criteria.</p>
+          <button class="btn btn-secondary btn-sm" id="resetFiltersBtn">Reset Filters</button>
+        </div>
+      </div>
+
+      <!-- Realized Trades Table Container (Hidden by default, shown on tab click) -->
+      <div class="table-container" id="realizedTradesTableWrap" style="display:none;">
+        <div style="padding: 1rem 1.25rem; background: var(--bg-surface-elevated); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <strong style="color: var(--text-primary); font-size: 0.95rem;">Booked Realized Profit: +₹2,964.00</strong>
+            <span class="text-muted" style="font-size: 0.8rem; margin-left: 0.5rem;">(Jio Platforms Limited sold on 2026-10-28)</span>
+          </div>
+          <div style="font-size: 0.8rem; background: var(--primary-green-bg); border: 1px solid var(--primary-green); color: var(--primary-green); padding: 0.25rem 0.65rem; border-radius: var(--radius-sm); font-weight: 600;">
+            💵 Dividend Income: $0.16 (₹15.10) from Mastercard Inc. on 2026-11-09
+          </div>
+        </div>
+        <table class="screener-table" id="realizedTable">
+          <thead>
+            <tr>
+              <th>Portfolio</th>
+              <th>Asset Name</th>
+              <th>Ticker / Scrip Code</th>
+              <th class="text-right">Quantity</th>
+              <th class="text-right">Avg Buy Price (₹)</th>
+              <th class="text-right">Sell Price (₹)</th>
+              <th class="text-right">Realized Profit (₹)</th>
+              <th class="text-right">Return %</th>
+              <th class="text-center">Sell Date</th>
+            </tr>
+          </thead>
+          <tbody id="realizedTableBody">
+            <!-- Realized trades rows -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Holding Modal -->
+  <div class="modal-overlay" id="holdingModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add New Investment Holding</h3>
+        <button class="modal-close-btn" id="modalCloseBtn" aria-label="Close Modal">&times;</button>
+      </div>
+      <form id="holdingForm" novalidate>
+        <input type="hidden" id="editHoldingId" value="">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="formPortfolio">Portfolio / Account *</label>
+            <select id="formPortfolio" required>
+              <option value="indian">Indian Portfolio (Upstox 6SAZWP - Uday Gurtoo)</option>
+              <option value="us">US Equities &amp; ETFs (INDmoney 366136684)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="formType">Asset Type *</label>
+            <select id="formType" required>
+              <option value="Equity">Direct Equity</option>
+              <option value="ETF">ETF</option>
+              <option value="Mutual Fund">Mutual Fund</option>
+              <option value="Gold">Gold</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="formName">Asset Name *</label>
+            <input type="text" id="formName" placeholder="e.g. HDFC Bank Ltd or Alphabet Inc." required>
+          </div>
+
+          <div class="form-group">
+            <label for="formTicker">Yahoo Ticker / Symbol *</label>
+            <input type="text" id="formTicker" placeholder="e.g. HDFCBANK.NS or GOOG" required>
+            <span class="field-hint">Use .NS for Indian stocks/ETFs</span>
+          </div>
+
+          <div class="form-group">
+            <label for="formISIN">ISIN / Fund Code</label>
+            <input type="text" id="formISIN" placeholder="e.g. INE040A01034">
+          </div>
+
+          <div class="form-group">
+            <label for="formQty">Quantity *</label>
+            <input type="number" id="formQty" step="0.000001" min="0.000001" placeholder="e.g. 10" required>
+          </div>
+
+          <div class="form-group">
+            <label for="formAvgBuy">Average Buy Price *</label>
+            <div class="input-currency-wrap">
+              <span class="input-currency-tag" id="formBuyCurrencySymbol">₹</span>
+              <input type="number" id="formAvgBuy" step="0.01" min="0.001" placeholder="e.g. 710.00" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="formCurrentPrice">Current Baseline Price *</label>
+            <div class="input-currency-wrap">
+              <span class="input-currency-tag" id="formPriceCurrencySymbol">₹</span>
+              <input type="number" id="formCurrentPrice" step="0.01" min="0.001" placeholder="e.g. 844.00" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="formGoogleFinance">Google Finance Code</label>
+            <input type="text" id="formGoogleFinance" placeholder="e.g. HDFCBANK:NSE">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="modalCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modalSaveBtn">Save Holding</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Quick Theme Toggle -->
+  <button class="floating-theme-toggle" id="floatingThemeToggle" aria-label="Quick Toggle Night/Day Mode" title="Quick Theme Switch">
+    <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+    <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+  </button>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <span>Portfolio Screener &amp; Live Equity Tracker &bull; Client-Side Static Architecture</span>
+        <span class="footer-sub">Yahoo Finance Intraday Feed &bull; Google Finance EOD Verification &bull; AMFI NAV Engine</span>
+      </div>
+      <div class="footer-right">
+        <span class="footer-badge">Daemon API: <span id="daemonStatusText">Checking localhost:3000...</span></span>
+        <span class="footer-time" id="lastSyncFooterTime">Last Sync: Just now</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

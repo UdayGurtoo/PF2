@@ -1,0 +1,25 @@
+{
+  "name": "portfolio-screener-live-equity-tracker",
+  "version": "1.0.0",
+  "description": "Production-ready, ultra-responsive Portfolio Screener & Live Equity Tracker with Indian & US market hours gating, AMFI NAV feeds, and live USD/INR conversions.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "sync": "node scripts/update-quotes.js",
+    "test": "node -e \"console.log('Validating project configuration...'); const quotes = require('./quotes.json'); console.log('Loaded ' + Object.keys(quotes.quotes).length + ' quotes successfully.');\""
+  },
+  "keywords": [
+    "portfolio",
+    "equity",
+    "stocks",
+    "screener",
+    "live-tracker",
+    "nse",
+    "nyse",
+    "amfi",
+    "etf",
+    "mutual-funds"
+  ],
+  "author": "Portfolio Manager",
+  "license": "MIT"
+}

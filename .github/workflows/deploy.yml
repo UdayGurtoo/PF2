@@ -1,0 +1,68 @@
+name: Deploy Portfolio Screener & Live Quotes Sync
+
+on:
+  schedule:
+    # 🇮🇳 Indian Market: Sync every 15 min during NSE hours (09:15 - 15:30 IST -> ~03:45 - 10:00 UTC)
+    - cron: '*/15 4-9 * * 1-5'
+
+    # 🇮🇳 Indian Market Post-Close Verification: Exactly 1 hour after close (04:30 PM IST -> 11:00 UTC)
+    - cron: '0 11 * * 1-5'
+
+    # 🇺🇸 US Market: Sync every 15 min during US hours (09:30 - 16:00 EST -> ~14:30 - 21:00 UTC)
+    - cron: '*/15 14-20 * * 1-5'
+
+    # 🇺🇸 US Market Post-Close Verification: Exactly 1 hour after close (05:00 PM EST -> 22:00 UTC)
+    - cron: '0 22 * * 1-5'
+
+    # 📊 Mutual Funds: Daily 8:00 AM IST NAV update (02:30 UTC Tue-Sat for post-closing NAV files)
+    - cron: '30 2 * * 2-6'
+
+  workflow_dispatch: # Allows manual trigger from GitHub Actions UI
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'portfolio-deploy'
+  cancel-in-progress: false
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch Live Market Quotes & Reconcile
+        run: |
+          node scripts/update-quotes.js
+
+      - name: Commit Updated Quotes Snapshot
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action Quote Daemon"
+          if [[ -n $(git status -s quotes.json) ]]; then
+            git add quotes.json
+            git commit -m "chore(quotes): automated market sync & EOD verification [skip ci]"
+            git push origin main || echo "No changes to push or branch protected"
+          else
+            echo "Quotes already up-to-date. No commit needed."
+          fi
+
+      - name: Deploy to GitHub Pages Branch (gh-pages)
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./
+          publish_branch: gh-pages
+          force_orphan: true
+          exclude_assets: '.git,.github'
