@@ -1,32 +1,151 @@
 {
-  "updatedAt": "2026-11-27T00:30:00.000Z",
+  "updatedAt": "2026-11-27T17:35:51.183Z",
   "fx": {
-    "USD_INR": 86.42,
-    "lastUpdated": "2026-11-27T00:30:00.000Z"
+    "USD_INR": 92.52,
+    "lastUpdated": "2026-11-27T17:35:47.059Z"
   },
   "marketStatus": {
     "inMarketOpen": false,
-    "usMarketOpen": true,
+    "usMarketOpen": false,
     "mfStatus": "Updated today at 08:00 AM IST",
     "lastEodVerification": "Verified with Google Finance"
   },
   "quotes": {
-    "BAJFINANCE.NS": { "price": 1097.85, "change": 12.35, "changePercent": 1.14, "currency": "INR", "verified": true, "source": "Yahoo/Google Verified" },
-    "HDFCBANK.NS": { "price": 862.00, "change": 6.80, "changePercent": 0.80, "currency": "INR", "verified": true, "source": "Yahoo/Google Verified" },
-    "INFY.NS": { "price": 1183.00, "change": -8.50, "changePercent": -0.71, "currency": "INR", "verified": true, "source": "Yahoo/Google Verified" },
-    "NMDC.NS": { "price": 67.24, "change": 0.45, "changePercent": 0.67, "currency": "INR", "verified": true, "source": "Yahoo/Google Verified" },
-    "NTPC.NS": { "price": 320.25, "change": 1.75, "changePercent": 0.55, "currency": "INR", "verified": true, "source": "Yahoo/Google Verified" },
-    "SETFNIF50.NS": { "price": 279.00, "change": 1.50, "changePercent": 0.54, "currency": "INR", "verified": true, "source": "Yahoo/Google Verified" },
-    "INF109K015M0": { "price": 100.37, "change": 0.48, "changePercent": 0.48, "currency": "INR", "verified": true, "source": "AMFI NAV 08:00 AM IST" },
-    "INF174K01LT0": { "price": 165.87, "change": 0.92, "changePercent": 0.56, "currency": "INR", "verified": true, "source": "AMFI NAV 08:00 AM IST" },
-    "INF200K01TE8": { "price": 241.66, "change": 1.25, "changePercent": 0.52, "currency": "INR", "verified": true, "source": "AMFI NAV 08:00 AM IST" },
-    "GOOG": { "price": 272.80, "change": 3.40, "changePercent": 1.26, "currency": "USD", "verified": true, "source": "Yahoo/Google Verified" },
-    "AMZN": { "price": 246.77, "change": 2.15, "changePercent": 0.88, "currency": "USD", "verified": true, "source": "Yahoo/Google Verified" },
-    "KKR": { "price": 94.47, "change": 1.10, "changePercent": 1.18, "currency": "USD", "verified": true, "source": "Yahoo/Google Verified" },
-    "SOXL": { "price": 33.19, "change": -0.85, "changePercent": -2.50, "currency": "USD", "verified": true, "source": "Yahoo/Google Verified" },
-    "MA": { "price": 660.93, "change": 5.40, "changePercent": 0.82, "currency": "USD", "verified": true, "source": "Yahoo/Google Verified" },
-    "UBER": { "price": 66.79, "change": 0.82, "changePercent": 1.24, "currency": "USD", "verified": true, "source": "Yahoo/Google Verified" },
-    "AXON": { "price": 343.55, "change": 4.10, "changePercent": 1.21, "currency": "USD", "verified": true, "source": "Yahoo/Google Verified" },
-    "BRK-B": { "price": 580.38, "change": 3.80, "changePercent": 0.66, "currency": "USD", "verified": true, "source": "Yahoo/Google Verified" }
+    "BAJFINANCE.NS": {
+      "price": 1080,
+      "change": -17.85,
+      "changePercent": -1.63,
+      "currency": "INR",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "HDFCBANK.NS": {
+      "price": 857.25,
+      "change": -4.75,
+      "changePercent": -0.55,
+      "currency": "INR",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "INFY.NS": {
+      "price": 1151.3,
+      "change": -31.7,
+      "changePercent": -2.68,
+      "currency": "INR",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "NMDC.NS": {
+      "price": 67.96,
+      "change": 0.72,
+      "changePercent": 1.07,
+      "currency": "INR",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "NTPC.NS": {
+      "price": 319.75,
+      "change": -0.5,
+      "changePercent": -0.16,
+      "currency": "INR",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "SETFNIF50.NS": {
+      "price": 247.34,
+      "change": 0,
+      "changePercent": 0,
+      "currency": "INR",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "INF109K015M0": {
+      "price": 100.37,
+      "change": 0,
+      "changePercent": 0,
+      "currency": "INR",
+      "verified": true,
+      "source": "Baseline/Cache"
+    },
+    "INF174K01LT0": {
+      "price": 165.87,
+      "change": 0,
+      "changePercent": 0,
+      "currency": "INR",
+      "verified": true,
+      "source": "Baseline/Cache"
+    },
+    "INF200K01TE8": {
+      "price": 241.66,
+      "change": 0,
+      "changePercent": 0,
+      "currency": "INR",
+      "verified": true,
+      "source": "Baseline/Cache"
+    },
+    "GOOG": {
+      "price": 271.76,
+      "change": 0.78,
+      "changePercent": 0.29,
+      "currency": "USD",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "AMZN": {
+      "price": 255.07,
+      "change": 10.64,
+      "changePercent": 4.35,
+      "currency": "USD",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "KKR": {
+      "price": 95.97,
+      "change": 1.87,
+      "changePercent": 1.98,
+      "currency": "USD",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "SOXL": {
+      "price": 35.13,
+      "change": 3.11,
+      "changePercent": 9.71,
+      "currency": "USD",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "MA": {
+      "price": 668.42,
+      "change": 8.45,
+      "changePercent": 1.28,
+      "currency": "USD",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "UBER": {
+      "price": 66.95,
+      "change": 0.6,
+      "changePercent": 0.9,
+      "currency": "USD",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "AXON": {
+      "price": 368.61,
+      "change": 25.56,
+      "changePercent": 7.45,
+      "currency": "USD",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    },
+    "BRK-B": {
+      "price": 583.24,
+      "change": 3.92,
+      "changePercent": 0.68,
+      "currency": "USD",
+      "verified": true,
+      "source": "Yahoo/Google Verified"
+    }
   }
 }
