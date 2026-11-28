@@ -1,68 +1,52 @@
-name: Deploy Portfolio Screener & Live Quotes Sync
+name: Scheduled Market Quotes Sync
 
 on:
   schedule:
-    # 🇮🇳 Indian Market: Sync every 15 min during NSE hours (09:15 - 15:30 IST -> ~03:45 - 10:00 UTC)
+    # 1. Indian Market Trading Hours (Mon-Fri 09:15-15:30 IST / 03:45-10:00 UTC)
     - cron: '*/15 4-9 * * 1-5'
-
-    # 🇮🇳 Indian Market Post-Close Verification: Exactly 1 hour after close (04:30 PM IST -> 11:00 UTC)
+    # 2. Indian Market 1-Hr Post-Close Final Check & Google Finance Verification (Mon-Fri 16:30 IST / 11:00 UTC)
     - cron: '0 11 * * 1-5'
-
-    # 🇺🇸 US Market: Sync every 15 min during US hours (09:30 - 16:00 EST -> ~14:30 - 21:00 UTC)
+    # 3. US Market Trading Hours (Mon-Fri 09:30-16:00 EST / 14:30-21:00 UTC)
     - cron: '*/15 14-20 * * 1-5'
-
-    # 🇺🇸 US Market Post-Close Verification: Exactly 1 hour after close (05:00 PM EST -> 22:00 UTC)
+    # 4. US Market 1-Hr Post-Close Final Check & Google Finance Verification (Mon-Fri 17:00 EST / 22:00 UTC)
     - cron: '0 22 * * 1-5'
-
-    # 📊 Mutual Funds: Daily 8:00 AM IST NAV update (02:30 UTC Tue-Sat for post-closing NAV files)
+    # 5. Mutual Funds Daily 8:00 AM IST NAV Update (Tue-Sat 08:00 IST / 02:30 UTC)
     - cron: '30 2 * * 2-6'
-
-  workflow_dispatch: # Allows manual trigger from GitHub Actions UI
+  workflow_dispatch:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: 'portfolio-deploy'
-  cancel-in-progress: false
 
 jobs:
-  sync-and-deploy:
+  sync-quotes:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
-      - name: Setup Node.js Runtime
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Fetch Live Market Quotes & Reconcile
+      - name: Fetch Market-Aware Quotes & Verify Google Finance
         run: |
           node scripts/update-quotes.js
 
-      - name: Commit Updated Quotes Snapshot
+      - name: Commit and Push to main and gh-pages
         run: |
           git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action Quote Daemon"
-          if [[ -n $(git status -s quotes.json) ]]; then
-            git add quotes.json
-            git commit -m "chore(quotes): automated market sync & EOD verification [skip ci]"
-            git push origin main || echo "No changes to push or branch protected"
+          git config --local user.name "GitHub Action"
+          git add quotes.json
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "chore(quotes): automated market sync & Google Finance verification [skip ci]"
+            git push origin main
+            git checkout gh-pages
+            git merge main --ff-only || git merge main -m "merge: automated market sync"
+            git push origin gh-pages
           else
-            echo "Quotes already up-to-date. No commit needed."
+            echo "No changes in quotes.json"
           fi
-
-      - name: Deploy to GitHub Pages Branch (gh-pages)
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./
-          publish_branch: gh-pages
-          force_orphan: true
-          exclude_assets: '.git,.github'
