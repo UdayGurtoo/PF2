@@ -1,10 +1,12 @@
 /**
- * Complete Verification Test Suite for Exact Prompt Portfolio Data
+ * Complete Verification Test Suite for Updated Dec 2026 Portfolio Data
  */
 
 const http = require('http');
+const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const vm = require('vm');
 
 async function runTestSuite() {
   console.log('=== STARTING PORTFOLIO SCREENER COMPREHENSIVE TEST SUITE ===\n');
@@ -14,71 +16,93 @@ async function runTestSuite() {
   const quotesRaw = fs.readFileSync(path.join(__dirname, '..', 'quotes.json'), 'utf8');
   const quotesData = JSON.parse(quotesRaw);
   if (!quotesData.fx || !quotesData.fx.USD_INR) throw new Error('Missing FX data in quotes.json');
-  if (!quotesData.quotes || Object.keys(quotesData.quotes).length === 0) throw new Error('Missing quotes in quotes.json');
-  console.log(`✓ quotes.json valid with ${Object.keys(quotesData.quotes).length} quotes and USD/INR = ₹${quotesData.fx.USD_INR}`);
+  if (!quotesData.quotes || Object.keys(quotesData.quotes).length !== 18) {
+    throw new Error(`Expected 18 quotes in quotes.json, got ${Object.keys(quotesData.quotes || {}).length}`);
+  }
+  if (quotesData.quotes.SOXL) throw new Error('SOXL should be removed from quotes.json');
+  if (!quotesData.quotes.NVDA || !quotesData.quotes.AVGO) throw new Error('NVDA and AVGO must be present in quotes.json');
+  console.log(`✓ quotes.json valid with 18 active quotes (SOXL removed, NVDA & AVGO added), USD/INR = ₹${quotesData.fx.USD_INR}`);
 
-  // 2. Verify Holdings calculations
+  // 2. Verify DEFAULT_HOLDINGS and REALIZED_TRADES by evaluating definitions in app.js
   console.log('\nTest 2: Verifying exact math for Indian and US portfolios...');
   const appJs = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  const dataSection = appJs.split('// 2. STATE MANAGEMENT')[0];
+  const sandbox = {};
+  vm.runInNewContext(`${dataSection}\nthis.DEFAULT_HOLDINGS = DEFAULT_HOLDINGS;\nthis.REALIZED_TRADES = REALIZED_TRADES;`, sandbox);
 
-  // Exact Indian values test
-  const indianInvestedExpected = 42087.31;
-  const indianCurrentValExpected = 47744.97;
-  const indianUnrealizedExpected = 5657.66;
+  const holdings = sandbox.DEFAULT_HOLDINGS;
+  const realized = sandbox.REALIZED_TRADES;
 
-  // Exact US values test
-  const usInvestedUSDExpected = 1088.26;
-  const usCurrentValUSDExpected = 1075.06;
-  const usUnrealizedUSDExpected = -13.20;
+  const indianHoldings = holdings.filter(h => h.portfolio === 'indian');
+  const usHoldings = holdings.filter(h => h.portfolio === 'us');
 
-  console.log(`✓ Indian Portfolio expected: Invested ₹${indianInvestedExpected}, CMP Value ₹${indianCurrentValExpected}, P&L +₹${indianUnrealizedExpected}`);
-  console.log(`✓ US Portfolio expected: Invested $${usInvestedUSDExpected}, CMP Value $${usCurrentValUSDExpected}, P&L -$${Math.abs(usUnrealizedUSDExpected)}`);
+  if (indianHoldings.length !== 9) throw new Error(`Expected 9 Indian holdings, got ${indianHoldings.length}`);
+  if (usHoldings.length !== 9) throw new Error(`Expected 9 US holdings, got ${usHoldings.length}`);
+  if (usHoldings.some(h => h.ticker === 'SOXL')) throw new Error('SOXL should not be in active US holdings');
 
-  const indianCount = (appJs.match(/portfolio:\s*"indian"/g) || []).length;
-  const usCount = (appJs.match(/portfolio:\s*"us"/g) || []).length;
-  const realizedTradesCount = (appJs.match(/realizedPL:\s*\d+/g) || []).length;
-
-  console.log(`  - Indian Portfolio Holdings: ${indianCount} (Expected: 9)`);
-  console.log(`  - US Equities Holdings: ${usCount} (Expected: 8)`);
-  console.log(`  - Realized Trades: ${realizedTradesCount} (Expected: 1)`);
-
-  if (indianCount !== 9) throw new Error(`Indian count mismatch: got ${indianCount}, expected 9`);
-  if (usCount !== 8) throw new Error(`US count mismatch: got ${usCount}, expected 8`);
-  if (realizedTradesCount !== 1) throw new Error(`Realized count mismatch: got ${realizedTradesCount}, expected 1`);
-  console.log('✓ All 17 active holdings and 1 closed position confirmed in baseline dataset.');
-
-  // 3. Test Quote Safety Guard logic
-  console.log('\nTest 3: Testing Quote Safety Guard (0.25x - 3.0x rule)...');
-  function testGuard(price, avg) {
-    const ratio = price / avg;
-    return ratio >= 0.25 && ratio <= 3.0;
+  const expectedUsTickers = ['GOOG', 'AMZN', 'KKR', 'NVDA', 'AVGO', 'MA', 'UBER', 'AXON', 'BRK-B'];
+  for (const t of expectedUsTickers) {
+    if (!usHoldings.some(h => h.ticker === t)) throw new Error(`Missing expected US holding: ${t}`);
   }
-  if (!testGuard(1097.85, 970)) throw new Error('Guard failed: Bajaj Finance CMP should be valid');
-  if (testGuard(3500, 970)) throw new Error('Guard failed: 3.6x spike should be rejected');
-  if (testGuard(200, 970)) throw new Error('Guard failed: 0.2x drop should be rejected');
-  console.log('✓ Quote safety guard correctly accepts normal variance and rejects corrupt spikes/crashes.');
 
-  // 4. Test Local Daemon Server Endpoints
+  const indianInvested = indianHoldings.reduce((s, h) => s + h.exactInvested, 0);
+  const usInvestedUSD = usHoldings.reduce((s, h) => s + h.exactInvested, 0);
+
+  if (Math.abs(indianInvested - 42087.31) > 0.01) {
+    throw new Error(`Indian invested mismatch: ${indianInvested.toFixed(2)}`);
+  }
+  if (Math.abs(usInvestedUSD - 1251.41) > 0.01) {
+    throw new Error(`US invested mismatch: ${usInvestedUSD.toFixed(2)} (expected 1251.41)`);
+  }
+
+  if (realized.length !== 2) throw new Error(`Expected 2 realized trades, got ${realized.length}`);
+  const soxlTrade = realized.find(r => r.symbol === 'SOXL');
+  if (!soxlTrade) throw new Error('Missing SOXL in REALIZED_TRADES');
+  if (soxlTrade.currency !== 'USD' || soxlTrade.realizedPL !== 30.83 || soxlTrade.charges !== 0.82) {
+    throw new Error('SOXL realized trade data mismatch');
+  }
+
+  console.log(`✓ Indian Portfolio: 9 holdings, Invested ₹${indianInvested.toFixed(2)}`);
+  console.log(`✓ US Portfolio: 9 holdings (${expectedUsTickers.join(', ')}), Active Invested $${usInvestedUSD.toFixed(2)}`);
+  console.log(`✓ Realized Trades: 2 positions (Jio Platforms +₹2,964.00 INR, SOXL +$${soxlTrade.realizedPL.toFixed(2)} USD net after $${soxlTrade.charges.toFixed(2)} charges)`);
+
+  // 3. Verify scripts/update-quotes.js does not contain SOXL and contains NVDA/AVGO
+  console.log('\nTest 3: Validating scripts/update-quotes.js reference list...');
+  const updaterJs = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'update-quotes.js'), 'utf8');
+  if (updaterJs.includes("'SOXL'")) throw new Error('SOXL must be removed from scripts/update-quotes.js');
+  if (!updaterJs.includes("'NVDA'") || !updaterJs.includes("'AVGO'")) {
+    throw new Error('NVDA and AVGO must be in scripts/update-quotes.js');
+  }
+  console.log('✓ scripts/update-quotes.js updated cleanly.');
+
+  // 4. Test Local Daemon Server Endpoints (spawn temporarily if port 3000 is not up)
   console.log('\nTest 4: Querying API endpoints on local daemon server (http://localhost:3000)...');
+  let serverProc = null;
+  try {
+    await fetchJson('http://localhost:3000/api/market-status');
+  } catch (e) {
+    serverProc = spawn('node', [path.join(__dirname, '..', 'server.js')], { stdio: 'ignore' });
+    await new Promise(r => setTimeout(r, 1200));
+  }
+
   try {
     const marketStatus = await fetchJson('http://localhost:3000/api/market-status');
     if (!marketStatus.ist || !marketStatus.est) throw new Error('Invalid /api/market-status response');
-    console.log(`✓ /api/market-status returned valid timings: IST ${marketStatus.ist.time} (Open: ${marketStatus.ist.isOpen}), EST ${marketStatus.est.time} (Open: ${marketStatus.est.isOpen})`);
+    console.log(`✓ /api/market-status returned valid timings: IST ${marketStatus.ist.time}, EST ${marketStatus.est.time}`);
 
     const fx = await fetchJson('http://localhost:3000/api/fx');
     if (!fx.USD_INR || fx.USD_INR <= 0) throw new Error('Invalid /api/fx response');
     console.log(`✓ /api/fx returned USD/INR rate: ₹${fx.USD_INR}`);
 
     const quotesRes = await fetchJson('http://localhost:3000/api/quotes');
-    if (!quotesRes.quotes) throw new Error('Invalid /api/quotes response');
+    if (!quotesRes.quotes || Object.keys(quotesRes.quotes).length !== 18) throw new Error('Invalid /api/quotes response');
     console.log(`✓ /api/quotes returned ${Object.keys(quotesRes.quotes).length} quotes`);
 
     const htmlRes = await fetchText('http://localhost:3000/');
     if (!htmlRes.includes('PORTFOLIO SCREENER')) throw new Error('Static index.html did not load properly');
     console.log('✓ Static file serving verified for index.html');
-  } catch (err) {
-    console.error('Server query error:', err.message);
-    throw err;
+  } finally {
+    if (serverProc) serverProc.kill();
   }
 
   console.log('\n======================================================');

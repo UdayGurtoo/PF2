@@ -177,7 +177,7 @@ const DEFAULT_HOLDINGS = [
 
   // ---------------------------------------------------------------------------
   // PORTFOLIO 2: US Equities & ETFs (INDmoney Global / Alpaca 366136684)
-  // Total Invested: $1,088.26 | Baseline Current Value: $1,075.06 (-$13.20 / -1.21%)
+  // Total Active Invested: $1,251.41 | 9 Active US Holdings
   // ---------------------------------------------------------------------------
   {
     id: "us-goog",
@@ -234,22 +234,40 @@ const DEFAULT_HOLDINGS = [
     buyDate: "2026-10-05"
   },
   {
-    id: "us-soxl",
+    id: "us-nvda",
     portfolio: "us",
     portfolioName: "US Equities (INDmoney)",
-    name: "Direxion Daily Semiconductor Bull 3X ETF",
-    isin: "US25460G1458",
-    ticker: "SOXL",
-    googleFinance: "SOXL:NYSEARCA",
-    type: "ETF",
-    qty: 3.374720,
-    avgBuy: 31.25,
-    baselinePrice: 33.19,
-    currentPrice: 33.19,
-    exactInvested: 105.46,
+    name: "NVIDIA Corporation",
+    isin: "US67066G1040",
+    ticker: "NVDA",
+    googleFinance: "NVDA:NASDAQ",
+    type: "Equity",
+    qty: 0.892534,
+    avgBuy: 152.70,
+    baselinePrice: 152.70,
+    currentPrice: 152.70,
+    exactInvested: 136.29,
     currency: "USD",
     market: "US",
-    buyDate: "2026-11-24"
+    buyDate: "2026-12-01"
+  },
+  {
+    id: "us-avgo",
+    portfolio: "us",
+    portfolioName: "US Equities (INDmoney)",
+    name: "Broadcom Inc.",
+    isin: "US11135F1012",
+    ticker: "AVGO",
+    googleFinance: "AVGO:NASDAQ",
+    type: "Equity",
+    qty: 0.405206,
+    avgBuy: 326.55,
+    baselinePrice: 326.55,
+    currentPrice: 326.55,
+    exactInvested: 132.32,
+    currency: "USD",
+    market: "US",
+    buyDate: "2026-12-01"
   },
   {
     id: "us-ma",
@@ -328,14 +346,35 @@ const DEFAULT_HOLDINGS = [
 // Closed / Realized Trades
 const REALIZED_TRADES = [
   {
+    portfolio: "US Equities (INDmoney)",
+    portfolioKey: "us",
+    name: "Direxion Daily Semiconductor Bull 3X ETF",
+    symbol: "SOXL",
+    type: "ETF",
+    currency: "USD",
+    qty: 3.374720,
+    avgBuy: 31.25,
+    investedNative: 105.46,
+    sellPrice: 40.6286,
+    grossSellValue: 137.11,
+    charges: 0.82,
+    netProceeds: 136.29,
+    grossPL: 31.65,
+    realizedPL: 30.83,
+    returnPct: 29.23,
+    sellDate: "2026-12-01"
+  },
+  {
     portfolio: "Indian Portfolio (Upstox)",
     portfolioKey: "indian",
     name: "Jio Platforms Limited",
     symbol: "545004 (NSE EQ)",
     type: "Equity",
+    currency: "INR",
     qty: 12.00,
     avgBuy: 1119.00,
     sellPrice: 1366.00,
+    charges: 0,
     realizedPL: 2964.00,
     sellDate: "2026-10-28"
   }
@@ -346,7 +385,7 @@ const REALIZED_TRADES = [
 // =============================================================================
 
 const STORAGE_KEYS = {
-  HOLDINGS: "EQUITY_TRACKER_HOLDINGS_V4_EXACT",
+  HOLDINGS: "EQUITY_TRACKER_HOLDINGS_V5_DEC2026",
   FX_RATE: "EQUITY_TRACKER_FX_RATE_V4",
   THEME: "EQUITY_TRACKER_THEME_V4",
   LIVE_FEED: "EQUITY_TRACKER_LIVE_FEED_V4",
@@ -560,6 +599,9 @@ async function fetchFxRate() {
         localStorage.setItem(STORAGE_KEYS.FX_RATE, state.fxRate);
         const tag = document.getElementById("fxStatusTag");
         if (tag) tag.textContent = "LIVE";
+        if (state.holdings.length > 0) {
+          renderApp();
+        }
         return state.fxRate;
       }
     }
@@ -719,14 +761,20 @@ function updateKPIsAndBreakdowns() {
   });
 
   let totalRealizedPL = 0;
+  let inRealizedINR = 0;
+  let usRealizedUSD = 0;
   state.realizedTrades.forEach(t => {
-    totalRealizedPL += t.realizedPL;
+    const isUSD = t.currency === "USD";
+    const realizedINR = isUSD ? t.realizedPL * state.fxRate : t.realizedPL;
+    totalRealizedPL += realizedINR;
     if (t.type === "Mutual Fund") {
-      b.mf.realized += t.realizedPL;
+      b.mf.realized += realizedINR;
     } else if (t.portfolioKey === "us") {
-      b.usEquities.realizedINR += t.realizedPL;
+      b.usEquities.realizedINR += realizedINR;
+      if (isUSD) usRealizedUSD += t.realizedPL;
     } else {
-      b.indianEquities.realized += t.realizedPL;
+      b.indianEquities.realized += realizedINR;
+      inRealizedINR += realizedINR;
     }
   });
 
@@ -752,8 +800,18 @@ function updateKPIsAndBreakdowns() {
   // KPI 3: Realized Profits
   const elRealizedPL = document.getElementById("valRealizedPL");
   const elClosedTradesCount = document.getElementById("valClosedTradesCount");
-  if (elRealizedPL) elRealizedPL.textContent = formatINR(totalRealizedPL, true);
-  if (elClosedTradesCount) elClosedTradesCount.textContent = `${state.realizedTrades.length} position`;
+  const elRealizedDesc = document.getElementById("realizedBadgeDesc");
+  if (elRealizedPL) {
+    elRealizedPL.textContent = formatINR(totalRealizedPL, true);
+    elRealizedPL.className = `kpi-value mono-val ${totalRealizedPL >= 0 ? "positive" : "negative"}`;
+  }
+  if (elClosedTradesCount) {
+    const count = state.realizedTrades.length;
+    elClosedTradesCount.textContent = `${count} ${count === 1 ? "position" : "positions"}`;
+  }
+  if (elRealizedDesc) {
+    elRealizedDesc.textContent = `${formatINR(inRealizedINR, true)} INR + ${formatUSD(usRealizedUSD, true)} USD`;
+  }
 
   // KPI 4: Net Overall Return
   const netOverallReturn = totalUnrealizedPLINR + totalRealizedPL;
@@ -793,7 +851,13 @@ function updateKPIsAndBreakdowns() {
   setText("valClassUsCurrent", `${formatINR(b.usEquities.currentINR)} (${formatUSD(b.usEquities.currentUSD)})`);
   setText("valClassUsInvested", `${formatINR(b.usEquities.investedINR)} (${formatUSD(b.usEquities.investedUSD)})`);
   setColoredPL("valClassUsUnrealized", b.usEquities.unrealizedINR, b.usEquities.investedINR);
-  setText("valClassUsRealized", formatINR(b.usEquities.realizedINR, true));
+  const elUsRealized = document.getElementById("valClassUsRealized");
+  if (elUsRealized) {
+    elUsRealized.textContent = usRealizedUSD !== 0
+      ? `${formatINR(b.usEquities.realizedINR, true)} (${formatUSD(usRealizedUSD, true)})`
+      : formatINR(b.usEquities.realizedINR, true);
+    elUsRealized.className = `stat-val mono-val ${b.usEquities.realizedINR > 0 ? "positive" : b.usEquities.realizedINR < 0 ? "negative" : "text-muted"}`;
+  }
   const usNet = b.usEquities.unrealizedINR + b.usEquities.realizedINR;
   setColoredPL("valClassUsNet", usNet, b.usEquities.investedINR);
 
@@ -1219,25 +1283,76 @@ function renderRealizedTradesTable() {
   const tbody = document.getElementById("realizedTableBody");
   if (!tbody) return;
 
+  let totalRealizedINR = 0;
+  let inRealizedINR = 0;
+  let usRealizedUSD = 0;
+
   tbody.innerHTML = "";
   state.realizedTrades.forEach(t => {
+    const isUSD = t.currency === "USD";
+    const fmt = isUSD ? formatUSD : formatINR;
+    const realizedINR = isUSD ? t.realizedPL * state.fxRate : t.realizedPL;
+    totalRealizedINR += realizedINR;
+    if (isUSD) usRealizedUSD += t.realizedPL;
+    else inRealizedINR += t.realizedPL;
+
     const row = document.createElement("tr");
-    const returnPct = t.avgBuy > 0 ? ((t.sellPrice - t.avgBuy) / t.avgBuy) * 100 : 0;
+    const returnPct = t.returnPct !== undefined
+      ? t.returnPct
+      : (t.avgBuy > 0 ? ((t.sellPrice - t.avgBuy) / t.avgBuy) * 100 : 0);
     const plClass = t.realizedPL >= 0 ? "positive" : "negative";
+
+    const qtyStr = isUSD
+      ? t.qty.toLocaleString(undefined, { minimumFractionDigits: 6, maximumFractionDigits: 6 })
+      : t.qty.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const buyCell = t.investedNative !== undefined
+      ? `${fmt(t.avgBuy)}<br><small class="text-muted">Inv: ${fmt(t.investedNative)}</small>`
+      : fmt(t.avgBuy);
+
+    const sellPriceFormatted = isUSD && t.sellPrice % 1 !== 0 && Math.abs(t.sellPrice * 100 - Math.round(t.sellPrice * 100)) > 0.001
+      ? `$${t.sellPrice.toFixed(4)}`
+      : fmt(t.sellPrice);
+
+    const sellCell = t.grossSellValue !== undefined
+      ? `${sellPriceFormatted}<br><small class="text-muted">Gross: ${fmt(t.grossSellValue)}</small>`
+      : sellPriceFormatted;
+
+    const chargesCell = t.charges && t.charges > 0
+      ? `<span class="negative">-${fmt(t.charges)}</span>${t.netProceeds !== undefined ? `<br><small class="text-muted">Net: ${fmt(t.netProceeds)}</small>` : ""}`
+      : `<span class="text-muted">—</span>`;
+
+    const plCell = isUSD
+      ? `${fmt(t.realizedPL, true)}<br><small class="text-muted">${formatINR(realizedINR, true)}</small>`
+      : formatINR(t.realizedPL, true);
+
+    const retCell = t.grossPL !== undefined
+      ? `${formatPercent(returnPct)}<br><small class="text-muted">Gross: ${fmt(t.grossPL, true)}</small>`
+      : formatPercent(returnPct);
 
     row.innerHTML = `
       <td><span class="kpi-badge neutral">${t.portfolio}</span></td>
       <td style="font-weight:700;">${t.name}</td>
       <td><span class="mono-val">${t.symbol}</span></td>
-      <td class="text-right mono-val">${t.qty.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      <td class="text-right mono-val">${formatINR(t.avgBuy)}</td>
-      <td class="text-right mono-val">${formatINR(t.sellPrice)}</td>
-      <td class="text-right mono-val ${plClass}" style="font-weight:700;">${formatINR(t.realizedPL, true)}</td>
-      <td class="text-right mono-val ${plClass}">${formatPercent(returnPct)}</td>
-      <td class="text-center mono-val text-muted">${t.sellDate}</td>
+      <td class="text-right mono-val">${qtyStr}</td>
+      <td class="text-right mono-val">${buyCell}</td>
+      <td class="text-right mono-val">${sellCell}</td>
+      <td class="text-right mono-val">${chargesCell}</td>
+      <td class="text-right mono-val ${plClass}" style="font-weight:700;">${plCell}</td>
+      <td class="text-right mono-val ${plClass}">${retCell}</td>
+      <td class="text-center mono-val text-muted" style="white-space:nowrap;">${t.sellDate}</td>
     `;
     tbody.appendChild(row);
   });
+
+  const bannerSummary = document.getElementById("realizedBannerSummary");
+  const bannerDetail = document.getElementById("realizedBannerDetail");
+  if (bannerSummary) {
+    bannerSummary.textContent = `Booked Realized Profit: ${formatINR(totalRealizedINR, true)}`;
+  }
+  if (bannerDetail) {
+    bannerDetail.textContent = `(${state.realizedTrades.length} closed trades: ${formatINR(inRealizedINR, true)} INR + ${formatUSD(usRealizedUSD, true)} USD @ ₹${state.fxRate.toFixed(2)})`;
+  }
 }
 
 // =============================================================================
@@ -1393,6 +1508,7 @@ function loadSavedHoldings() {
   // Clear legacy caches to ensure instant update to exact prompt data
   localStorage.removeItem("EQUITY_TRACKER_HOLDINGS_V2");
   localStorage.removeItem("EQUITY_TRACKER_HOLDINGS_V3_CLEAN");
+  localStorage.removeItem("EQUITY_TRACKER_HOLDINGS_V4_EXACT");
   localStorage.removeItem("PORTFOLIO_TRACKER_HOLDINGS");
 
   const saved = localStorage.getItem(STORAGE_KEYS.HOLDINGS);
@@ -1520,6 +1636,7 @@ function initEventListeners() {
         updateKPIsAndBreakdowns();
         updateChartsAndMovers();
         renderHoldingsTable();
+        renderRealizedTradesTable();
         showToast(`USD/INR exchange rate updated to ₹${val.toFixed(2)}`, "info");
       }
     });
