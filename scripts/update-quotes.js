@@ -25,7 +25,8 @@ const HOLDINGS_REFERENCE = [
   { ticker: 'GOOG', isin: 'US02079K1079', gf: 'GOOG:NASDAQ', avgBuy: 313.69, type: 'Equity', market: 'US' },
   { ticker: 'AMZN', isin: 'US0231351067', gf: 'AMZN:NASDAQ', avgBuy: 251.47, type: 'Equity', market: 'US' },
   { ticker: 'KKR', isin: 'US48251W1045', gf: 'KKR:NYSE', avgBuy: 89.51, type: 'Equity', market: 'US' },
-  { ticker: 'SOXL', isin: 'US25460G1458', gf: 'SOXL:NYSEARCA', avgBuy: 31.25, type: 'ETF', market: 'US' },
+  { ticker: 'NVDA', isin: 'US67066G1040', gf: 'NVDA:NASDAQ', avgBuy: 152.70, type: 'Equity', market: 'US' },
+  { ticker: 'AVGO', isin: 'US11135F1012', gf: 'AVGO:NASDAQ', avgBuy: 326.55, type: 'Equity', market: 'US' },
   { ticker: 'MA', isin: 'US57636Q1040', gf: 'MA:NYSE', avgBuy: 553.46, type: 'Equity', market: 'US' },
   { ticker: 'UBER', isin: 'US90353T1007', gf: 'UBER:NYSE', avgBuy: 69.30, type: 'Equity', market: 'US' },
   { ticker: 'AXON', isin: 'US05464C1018', gf: 'AXON:NASDAQ', avgBuy: 413.39, type: 'Equity', market: 'US' },
@@ -155,6 +156,7 @@ async function main() {
   console.log(`Fetching quotes for ${HOLDINGS_REFERENCE.length} assets...`);
   let updatedCount = 0;
   let rejectedCount = 0;
+  const freshQuotes = {};
 
   for (const h of HOLDINGS_REFERENCE) {
     let price = null;
@@ -191,10 +193,10 @@ async function main() {
       }
     }
 
+    const key = h.market === 'MF' ? h.isin : h.ticker;
     if (price !== null) {
       if (isValidQuote(price, h.avgBuy)) {
-        const key = h.market === 'MF' ? h.isin : h.ticker;
-        quotesData.quotes[key] = {
+        freshQuotes[key] = {
           price,
           change,
           changePercent,
@@ -205,10 +207,13 @@ async function main() {
         updatedCount++;
       } else {
         console.warn(`[SAFETY GUARD REJECT] ${h.ticker} proposed price ${price} rejected against avgBuy ${h.avgBuy}`);
+        if (quotesData.quotes[key]) freshQuotes[key] = quotesData.quotes[key];
         rejectedCount++;
       }
     }
   }
+
+  quotesData.quotes = freshQuotes;
 
   quotesData.updatedAt = new Date().toISOString();
   quotesData.marketStatus = {

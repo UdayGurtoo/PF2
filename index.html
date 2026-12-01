@@ -280,11 +280,11 @@
             <div class="kpi-value mono-val positive" id="valRealizedPL">+₹2,964.00</div>
             <div class="kpi-subtext">
               <span>Closed Trades:</span>
-              <strong class="mono-val" id="valClosedTradesCount">1 position</strong>
+              <strong class="mono-val" id="valClosedTradesCount">2 positions</strong>
             </div>
           </div>
           <div class="kpi-footer">
-            <span class="kpi-badge positive">Booked &amp; Settled (Jio Platforms)</span>
+            <span class="kpi-badge positive" id="realizedBadgeDesc">Booked &amp; Settled (INR + USD Live FX)</span>
           </div>
         </div>
 
@@ -396,7 +396,7 @@
               <span class="class-dot dot-us"></span>
               <h3>US Equities &amp; ETFs</h3>
             </div>
-            <span class="asset-count-pill" id="countUsEquities">8 Assets</span>
+            <span class="asset-count-pill" id="countUsEquities">9 Assets</span>
           </div>
           <div class="breakdown-stats">
             <div class="stat-row">
@@ -404,8 +404,8 @@
               <span class="stat-val mono-val" id="valClassUsCurrent">₹0.00</span>
             </div>
             <div class="stat-row">
-              <span class="stat-label">Invested (Sched FA)</span>
-              <span class="stat-val mono-val text-muted" id="valClassUsInvested">₹1,03,829.00</span>
+              <span class="stat-label">Invested Capital</span>
+              <span class="stat-val mono-val text-muted" id="valClassUsInvested">$1,251.41</span>
             </div>
             <div class="stat-row">
               <span class="stat-label">Unrealized P&amp;L</span>
@@ -429,7 +429,7 @@
               <span class="class-dot dot-consolidated"></span>
               <h3>Consolidated Total</h3>
             </div>
-            <span class="asset-count-pill" id="countTotalAssets">17 Assets</span>
+            <span class="asset-count-pill" id="countTotalAssets">18 Assets</span>
           </div>
           <div class="breakdown-stats">
             <div class="stat-row">
@@ -537,7 +537,7 @@
         <nav class="portfolio-tabs" id="portfolioTabs" aria-label="Portfolio selection tabs">
           <button class="portfolio-tab active" data-tab="all">
             <span class="tab-label">All Holdings</span>
-            <span class="tab-badge" id="tabCountAll">17</span>
+            <span class="tab-badge" id="tabCountAll">18</span>
           </button>
           <button class="portfolio-tab" data-tab="indian">
             <span class="tab-flag">🇮🇳</span>
@@ -549,12 +549,12 @@
             <span class="tab-flag">🇺🇸</span>
             <span class="tab-label">US Equities</span>
             <span class="tab-sub">(INDmoney 366136684)</span>
-            <span class="tab-badge" id="tabCountUs">8</span>
+            <span class="tab-badge" id="tabCountUs">9</span>
           </button>
           <button class="portfolio-tab" data-tab="realized">
             <span class="tab-flag">✓</span>
             <span class="tab-label">Realized Trades</span>
-            <span class="tab-badge" id="tabCountRealized">1</span>
+            <span class="tab-badge" id="tabCountRealized">2</span>
           </button>
         </nav>
       </div>
@@ -611,7 +611,7 @@
 
           <!-- Filter Summary Tag -->
           <div class="filter-summary">
-            <span id="filteredCountText">Showing 17 holdings</span>
+            <span id="filteredCountText">Showing 18 holdings</span>
           </div>
         </div>
       </div>
@@ -655,8 +655,8 @@
       <div class="table-container" id="realizedTradesTableWrap" style="display:none;">
         <div style="padding: 1rem 1.25rem; background: var(--bg-surface-elevated); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
           <div>
-            <strong style="color: var(--text-primary); font-size: 0.95rem;">Booked Realized Profit: +₹2,964.00</strong>
-            <span class="text-muted" style="font-size: 0.8rem; margin-left: 0.5rem;">(Jio Platforms Limited sold on 2026-10-28)</span>
+            <strong id="realizedBannerSummary" style="color: var(--text-primary); font-size: 0.95rem;">Booked Realized Profit: +₹5,830.57</strong>
+            <span id="realizedBannerDetail" class="text-muted" style="font-size: 0.8rem; margin-left: 0.5rem;">(2 closed trades: +₹2,964.00 INR + +$30.83 USD)</span>
           </div>
           <div style="font-size: 0.8rem; background: var(--primary-green-bg); border: 1px solid var(--primary-green); color: var(--primary-green); padding: 0.25rem 0.65rem; border-radius: var(--radius-sm); font-weight: 600;">
             💵 Dividend Income: $0.16 (₹15.10) from Mastercard Inc. on 2026-11-09
@@ -669,9 +669,10 @@
               <th>Asset Name</th>
               <th>Ticker / Scrip Code</th>
               <th class="text-right">Quantity</th>
-              <th class="text-right">Avg Buy Price (₹)</th>
-              <th class="text-right">Sell Price (₹)</th>
-              <th class="text-right">Realized Profit (₹)</th>
+              <th class="text-right">Avg Buy Price</th>
+              <th class="text-right">Sell Price</th>
+              <th class="text-right">Charges / Taxes</th>
+              <th class="text-right">Net Realized P&amp;L</th>
               <th class="text-right">Return %</th>
               <th class="text-center">Sell Date</th>
             </tr>
