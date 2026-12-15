@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-14T20:32:12.078Z",
+  "updatedAt": "2026-12-15T08:15:14.281Z",
   "fx": {
-    "USD_INR": 92.55,
-    "lastUpdated": "2026-12-14T20:32:07.878Z"
+    "USD_INR": 92.27,
+    "lastUpdated": "2026-12-15T08:15:09.740Z"
   },
   "marketStatus": {
     "inMarketOpen": false,
@@ -12,41 +12,41 @@
   },
   "quotes": {
     "BAJFINANCE.NS": {
-      "price": 1103.5,
-      "change": 7.5,
-      "changePercent": 0.68,
+      "price": 1094.4,
+      "change": -9.1,
+      "changePercent": -0.82,
       "currency": "INR",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "HDFCBANK.NS": {
-      "price": 875,
-      "change": 7.35,
-      "changePercent": 0.85,
+      "price": 880.4,
+      "change": 5.4,
+      "changePercent": 0.62,
       "currency": "INR",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "INFY.NS": {
-      "price": 1189.2,
-      "change": -14.8,
-      "changePercent": -1.23,
+      "price": 1177,
+      "change": -12.2,
+      "changePercent": -1.03,
       "currency": "INR",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "NMDC.NS": {
-      "price": 66.18,
-      "change": -0.59,
-      "changePercent": -0.88,
+      "price": 66.74,
+      "change": 0.56,
+      "changePercent": 0.85,
       "currency": "INR",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "NTPC.NS": {
-      "price": 319,
-      "change": 0.8,
-      "changePercent": 0.25,
+      "price": 318.6,
+      "change": -0.4,
+      "changePercent": -0.13,
       "currency": "INR",
       "verified": true,
       "source": "Yahoo/Google Verified"
@@ -84,73 +84,73 @@
       "source": "Baseline/Cache"
     },
     "GOOG": {
-      "price": 264.12,
-      "change": -0.68,
-      "changePercent": -0.26,
+      "price": 263.04,
+      "change": -1.76,
+      "changePercent": -0.66,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "AMZN": {
-      "price": 253.9,
-      "change": 1.51,
-      "changePercent": 0.6,
+      "price": 253.28,
+      "change": 0.89,
+      "changePercent": 0.35,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "KKR": {
-      "price": 87.37,
-      "change": -2.73,
-      "changePercent": -3.03,
+      "price": 87.19,
+      "change": -2.91,
+      "changePercent": -3.23,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "NVDA": {
-      "price": 125.37,
-      "change": -2.16,
-      "changePercent": -1.69,
+      "price": 123.62,
+      "change": -3.91,
+      "changePercent": -3.07,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "AVGO": {
-      "price": 351.12,
-      "change": 0.32,
-      "changePercent": 0.09,
+      "price": 348.12,
+      "change": -2.68,
+      "changePercent": -0.76,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "MA": {
-      "price": 658.45,
-      "change": -2.88,
-      "changePercent": -0.44,
+      "price": 656.65,
+      "change": -4.68,
+      "changePercent": -0.71,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "UBER": {
-      "price": 60.48,
-      "change": 0.11,
-      "changePercent": 0.18,
+      "price": 60.23,
+      "change": -0.14,
+      "changePercent": -0.23,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "AXON": {
-      "price": 396.55,
-      "change": 2.47,
-      "changePercent": 0.63,
+      "price": 392.09,
+      "change": -1.99,
+      "changePercent": -0.5,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "BRK-B": {
-      "price": 561.74,
-      "change": 1.02,
-      "changePercent": 0.18,
+      "price": 561.38,
+      "change": 0.66,
+      "changePercent": 0.12,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
