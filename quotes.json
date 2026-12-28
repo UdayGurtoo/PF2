@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-28T21:14:57.911Z",
+  "updatedAt": "2026-12-28T23:37:15.088Z",
   "fx": {
     "USD_INR": 93,
-    "lastUpdated": "2026-12-28T21:14:53.752Z"
+    "lastUpdated": "2026-12-28T23:37:10.879Z"
   },
   "marketStatus": {
     "inMarketOpen": false,
@@ -124,16 +124,16 @@
       "source": "Yahoo/Google Verified"
     },
     "MA": {
-      "price": 681.75,
-      "change": -3.74,
-      "changePercent": -0.55,
+      "price": 682.01,
+      "change": -3.48,
+      "changePercent": -0.51,
       "currency": "USD",
       "verified": true,
       "source": "Yahoo/Google Verified"
     },
     "UBER": {
-      "price": 60.87,
-      "change": -0.8,
+      "price": 60.86,
+      "change": -0.81,
       "changePercent": -1.31,
       "currency": "USD",
       "verified": true,
@@ -148,8 +148,8 @@
       "source": "Yahoo/Google Verified"
     },
     "BRK-B": {
-      "price": 589.22,
-      "change": 1.38,
+      "price": 589.19,
+      "change": 1.35,
       "changePercent": 0.23,
       "currency": "USD",
       "verified": true,
