@@ -725,18 +725,23 @@ async function fetchFxRate() {
 
 async function fetchMarketQuotes(forceLive = false) {
   let fetchedQuotes = null;
+  const isLocalOrigin = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
 
-  try {
-    const endpoint = forceLive ? "http://localhost:3000/api/sync" : "http://localhost:3000/api/quotes";
-    const daemonRes = await fetch(endpoint, { signal: AbortSignal.timeout(forceLive ? 8000 : 1500) });
-    if (daemonRes.ok) {
-      const data = await daemonRes.json();
-      if (data && data.quotes) {
-        fetchedQuotes = data.quotes;
-        setDaemonStatus(true);
+  if (isLocalOrigin) {
+    try {
+      const endpoint = forceLive ? "http://localhost:3000/api/sync" : "http://localhost:3000/api/quotes";
+      const daemonRes = await fetch(endpoint, { signal: AbortSignal.timeout(forceLive ? 8000 : 1500) });
+      if (daemonRes.ok) {
+        const data = await daemonRes.json();
+        if (data && data.quotes) {
+          fetchedQuotes = data.quotes;
+          setDaemonStatus(true);
+        }
       }
+    } catch (e) {
+      setDaemonStatus(false);
     }
-  } catch (e) {
+  } else {
     setDaemonStatus(false);
   }
 
