@@ -481,9 +481,13 @@ const REALIZED_TRADES = [
     currency: "INR",
     qty: 12.00,
     avgBuy: 1119.00,
+    investedNative: 13428.00,
     sellPrice: 1366.00,
+    grossSellValue: 16392.00,
     charges: 0,
+    netProceeds: 16392.00,
     realizedPL: 2964.00,
+    returnPct: 22.07,
     sellDate: "2026-10-28"
   }
 ];
@@ -869,12 +873,16 @@ function updateKPIsAndBreakdowns() {
   });
 
   let totalRealizedPL = 0;
+  let totalRealizedInvestedINR = 0;
   let inRealizedINR = 0;
   let usRealizedUSD = 0;
   state.realizedTrades.forEach(t => {
     const isUSD = t.currency === "USD";
-    const realizedINR = isUSD ? t.realizedPL * state.fxRate : t.realizedPL;
+    const rate = isUSD ? state.fxRate : 1.0;
+    const realizedINR = t.realizedPL * rate;
+    const invNative = t.investedNative !== undefined ? t.investedNative : (t.qty * t.avgBuy);
     totalRealizedPL += realizedINR;
+    totalRealizedInvestedINR += invNative * rate;
     if (t.type === "Mutual Fund") {
       b.mf.realized += realizedINR;
     } else if (t.portfolioKey === "us") {
@@ -909,13 +917,14 @@ function updateKPIsAndBreakdowns() {
   const elRealizedPL = document.getElementById("valRealizedPL");
   const elClosedTradesCount = document.getElementById("valClosedTradesCount");
   const elRealizedDesc = document.getElementById("realizedBadgeDesc");
+  const realizedOverallPct = totalRealizedInvestedINR > 0 ? (totalRealizedPL / totalRealizedInvestedINR) * 100 : 0;
   if (elRealizedPL) {
     elRealizedPL.textContent = formatINR(totalRealizedPL, true);
     elRealizedPL.className = `kpi-value mono-val ${totalRealizedPL >= 0 ? "positive" : "negative"}`;
   }
   if (elClosedTradesCount) {
     const count = state.realizedTrades.length;
-    elClosedTradesCount.textContent = `${count} ${count === 1 ? "position" : "positions"}`;
+    elClosedTradesCount.textContent = `${count} ${count === 1 ? "position" : "positions"} (${formatPercent(realizedOverallPct)})`;
   }
   if (elRealizedDesc) {
     elRealizedDesc.textContent = `${formatINR(inRealizedINR, true)} INR + ${formatUSD(usRealizedUSD, true)} USD`;
@@ -1389,45 +1398,79 @@ function updateTableRows(changes) {
 // 6.4 Realized Trades Table Rendering
 function renderRealizedTradesTable() {
   const tbody = document.getElementById("realizedTableBody");
+  const tfoot = document.getElementById("realizedTableFoot");
   if (!tbody) return;
 
   let totalRealizedINR = 0;
+  let totalInvestedINR = 0;
+  let totalNetProceedsINR = 0;
+  let totalChargesINR = 0;
+
+  let inCount = 0;
+  let inInvestedINR = 0;
+  let inProceedsINR = 0;
+  let inChargesINR = 0;
   let inRealizedINR = 0;
+
+  let usCount = 0;
+  let usInvestedUSD = 0;
+  let usGrossSellUSD = 0;
+  let usNetProceedsUSD = 0;
+  let usChargesUSD = 0;
   let usRealizedUSD = 0;
 
   tbody.innerHTML = "";
   state.realizedTrades.forEach(t => {
     const isUSD = t.currency === "USD";
+    const rate = isUSD ? state.fxRate : 1.0;
     const fmt = isUSD ? formatUSD : formatINR;
-    const realizedINR = isUSD ? t.realizedPL * state.fxRate : t.realizedPL;
+
+    const invNative = t.investedNative !== undefined ? t.investedNative : (t.qty * t.avgBuy);
+    const grossSellNative = t.grossSellValue !== undefined ? t.grossSellValue : (t.qty * t.sellPrice);
+    const chargesNative = t.charges || 0;
+    const netProceedsNative = t.netProceeds !== undefined ? t.netProceeds : (grossSellNative - chargesNative);
+    const realizedINR = t.realizedPL * rate;
+
     totalRealizedINR += realizedINR;
-    if (isUSD) usRealizedUSD += t.realizedPL;
-    else inRealizedINR += t.realizedPL;
+    totalInvestedINR += invNative * rate;
+    totalNetProceedsINR += netProceedsNative * rate;
+    totalChargesINR += chargesNative * rate;
+
+    if (isUSD) {
+      usCount++;
+      usInvestedUSD += invNative;
+      usGrossSellUSD += grossSellNative;
+      usNetProceedsUSD += netProceedsNative;
+      usChargesUSD += chargesNative;
+      usRealizedUSD += t.realizedPL;
+    } else {
+      inCount++;
+      inInvestedINR += invNative;
+      inProceedsINR += netProceedsNative;
+      inChargesINR += chargesNative;
+      inRealizedINR += t.realizedPL;
+    }
 
     const row = document.createElement("tr");
     const returnPct = t.returnPct !== undefined
       ? t.returnPct
-      : (t.avgBuy > 0 ? ((t.sellPrice - t.avgBuy) / t.avgBuy) * 100 : 0);
+      : (invNative > 0 ? (t.realizedPL / invNative) * 100 : 0);
     const plClass = t.realizedPL >= 0 ? "positive" : "negative";
 
     const qtyStr = isUSD
       ? t.qty.toLocaleString(undefined, { minimumFractionDigits: 6, maximumFractionDigits: 6 })
       : t.qty.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    const buyCell = t.investedNative !== undefined
-      ? `${fmt(t.avgBuy)}<br><small class="text-muted">Inv: ${fmt(t.investedNative)}</small>`
-      : fmt(t.avgBuy);
+    const buyCell = `${fmt(t.avgBuy)}<br><small class="text-muted">Inv: ${fmt(invNative)}</small>`;
 
     const sellPriceFormatted = isUSD && t.sellPrice % 1 !== 0 && Math.abs(t.sellPrice * 100 - Math.round(t.sellPrice * 100)) > 0.001
       ? `$${t.sellPrice.toFixed(4)}`
       : fmt(t.sellPrice);
 
-    const sellCell = t.grossSellValue !== undefined
-      ? `${sellPriceFormatted}<br><small class="text-muted">Gross: ${fmt(t.grossSellValue)}</small>`
-      : sellPriceFormatted;
+    const sellCell = `${sellPriceFormatted}<br><small class="text-muted">Gross: ${fmt(grossSellNative)}</small>`;
 
-    const chargesCell = t.charges && t.charges > 0
-      ? `<span class="negative">-${fmt(t.charges)}</span>${t.netProceeds !== undefined ? `<br><small class="text-muted">Net: ${fmt(t.netProceeds)}</small>` : ""}`
+    const chargesCell = chargesNative > 0
+      ? `<span class="negative">-${fmt(chargesNative)}</span><br><small class="text-muted">Net: ${fmt(netProceedsNative)}</small>`
       : `<span class="text-muted">—</span>`;
 
     const plCell = isUSD
@@ -1453,13 +1496,58 @@ function renderRealizedTradesTable() {
     tbody.appendChild(row);
   });
 
+  const overallReturnPct = totalInvestedINR > 0 ? (totalRealizedINR / totalInvestedINR) * 100 : 0;
+  const inReturnPct = inInvestedINR > 0 ? (inRealizedINR / inInvestedINR) * 100 : 0;
+  const usReturnPct = usInvestedUSD > 0 ? (usRealizedUSD / usInvestedUSD) * 100 : 0;
+
+  if (tfoot) {
+    const usInvestedINR = usInvestedUSD * state.fxRate;
+    const usProceedsINR = usNetProceedsUSD * state.fxRate;
+    const usChargesINR = usChargesUSD * state.fxRate;
+    const usRealizedINR = usRealizedUSD * state.fxRate;
+
+    const totalClass = totalRealizedINR >= 0 ? "positive" : "negative";
+    const inClass = inRealizedINR >= 0 ? "positive" : "negative";
+    const usClass = usRealizedUSD >= 0 ? "positive" : "negative";
+
+    tfoot.innerHTML = `
+      <tr class="realized-subtotal-row">
+        <td colspan="4"><strong>Subtotal &mdash; Indian Closed Trades (${inCount})</strong></td>
+        <td class="text-right mono-val">Inv: ${formatINR(inInvestedINR)}</td>
+        <td class="text-right mono-val">Proceeds: ${formatINR(inProceedsINR)}</td>
+        <td class="text-right mono-val">${inChargesINR > 0 ? `-${formatINR(inChargesINR)}` : "—"}</td>
+        <td class="text-right mono-val ${inClass}" style="font-weight:700;">${formatINR(inRealizedINR, true)}</td>
+        <td class="text-right mono-val ${inClass}" style="font-weight:700;">${formatPercent(inReturnPct)}</td>
+        <td class="text-center text-muted">INR</td>
+      </tr>
+      <tr class="realized-subtotal-row">
+        <td colspan="4"><strong>Subtotal &mdash; US Closed Trades (${usCount})</strong></td>
+        <td class="text-right mono-val">Inv: ${formatUSD(usInvestedUSD)}<br><small class="text-muted">${formatINR(usInvestedINR)}</small></td>
+        <td class="text-right mono-val">Net: ${formatUSD(usNetProceedsUSD)}<br><small class="text-muted">Gross: ${formatUSD(usGrossSellUSD)}</small></td>
+        <td class="text-right mono-val ${usChargesUSD > 0 ? "negative" : ""}">${usChargesUSD > 0 ? `-${formatUSD(usChargesUSD)}` : "—"}<br><small class="text-muted">${formatINR(usProceedsINR)}</small></td>
+        <td class="text-right mono-val ${usClass}" style="font-weight:700;">${formatUSD(usRealizedUSD, true)}<br><small class="text-muted">${formatINR(usRealizedINR, true)}</small></td>
+        <td class="text-right mono-val ${usClass}" style="font-weight:700;">${formatPercent(usReturnPct)}</td>
+        <td class="text-center text-muted">USD @ ₹${state.fxRate.toFixed(2)}</td>
+      </tr>
+      <tr class="realized-total-row">
+        <td colspan="4"><strong>TOTAL REALIZED (${state.realizedTrades.length} Trades)</strong></td>
+        <td class="text-right mono-val">Total Inv: ${formatINR(totalInvestedINR)}</td>
+        <td class="text-right mono-val">Total Net: ${formatINR(totalNetProceedsINR)}</td>
+        <td class="text-right mono-val ${totalChargesINR > 0 ? "negative" : ""}">${totalChargesINR > 0 ? `-${formatINR(totalChargesINR)}` : "—"}</td>
+        <td class="text-right mono-val ${totalClass}">${formatINR(totalRealizedINR, true)}</td>
+        <td class="text-right mono-val ${totalClass}">${formatPercent(overallReturnPct)}</td>
+        <td class="text-center"><span class="return-chip ${totalClass}">${formatPercent(overallReturnPct)} Profit</span></td>
+      </tr>
+    `;
+  }
+
   const bannerSummary = document.getElementById("realizedBannerSummary");
   const bannerDetail = document.getElementById("realizedBannerDetail");
   if (bannerSummary) {
-    bannerSummary.textContent = `Booked Realized Profit: ${formatINR(totalRealizedINR, true)}`;
+    bannerSummary.textContent = `Booked Realized Profit: ${formatINR(totalRealizedINR, true)} (${formatPercent(overallReturnPct)} Profit)`;
   }
   if (bannerDetail) {
-    bannerDetail.textContent = `(${state.realizedTrades.length} closed trades: ${formatINR(inRealizedINR, true)} INR + ${formatUSD(usRealizedUSD, true)} USD @ ₹${state.fxRate.toFixed(2)})`;
+    bannerDetail.textContent = `(${state.realizedTrades.length} closed trades: Invested ${formatINR(totalInvestedINR)} → Net Proceeds ${formatINR(totalNetProceedsINR)} | ${formatINR(inRealizedINR, true)} INR + ${formatUSD(usRealizedUSD, true)} USD @ ₹${state.fxRate.toFixed(2)})`;
   }
 }
 
