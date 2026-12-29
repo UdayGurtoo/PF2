@@ -90,13 +90,13 @@ const DEFAULT_HOLDINGS = [
     portfolioName: "Indian Portfolio (Upstox)",
     name: "SBI Nifty 50 ETF",
     isin: "INF200KA1FS1",
-    ticker: "SETFNIF50.NS",
-    googleFinance: "SETFNIF50:NSE",
+    ticker: "SBINIFTY50.NS",
+    googleFinance: "SBINIFTY50:NSE",
     type: "ETF",
     qty: 4.000,
     avgBuy: 238.19,
-    baselinePrice: 247.34,
-    currentPrice: 247.34,
+    baselinePrice: 271.84,
+    currentPrice: 271.84,
     exactInvested: 952.76,
     currency: "INR",
     market: "IN",
@@ -497,7 +497,7 @@ const REALIZED_TRADES = [
 // =============================================================================
 
 const STORAGE_KEYS = {
-  HOLDINGS: "EQUITY_TRACKER_HOLDINGS_V6_DEC30",
+  HOLDINGS: "EQUITY_TRACKER_HOLDINGS_V7_LIVE",
   FX_RATE: "EQUITY_TRACKER_FX_RATE_V4",
   THEME: "EQUITY_TRACKER_THEME_V4",
   LIVE_FEED: "EQUITY_TRACKER_LIVE_FEED_V4",
@@ -723,11 +723,12 @@ async function fetchFxRate() {
   return state.fxRate;
 }
 
-async function fetchMarketQuotes() {
+async function fetchMarketQuotes(forceLive = false) {
   let fetchedQuotes = null;
 
   try {
-    const daemonRes = await fetch("http://localhost:3000/api/quotes", { signal: AbortSignal.timeout(1500) });
+    const endpoint = forceLive ? "http://localhost:3000/api/sync" : "http://localhost:3000/api/quotes";
+    const daemonRes = await fetch(endpoint, { signal: AbortSignal.timeout(forceLive ? 8000 : 1500) });
     if (daemonRes.ok) {
       const data = await daemonRes.json();
       if (data && data.quotes) {
@@ -741,7 +742,8 @@ async function fetchMarketQuotes() {
 
   if (!fetchedQuotes) {
     try {
-      const res = await fetch("quotes.json", { cache: "no-store" });
+      const cacheBust = `?t=${Date.now()}`;
+      const res = await fetch(`quotes.json${cacheBust}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (data && data.quotes) {
@@ -772,20 +774,25 @@ function setDaemonStatus(online) {
 }
 
 function applyQuotesToHoldings(quotesObj) {
-  let updatedCount = 0;
+  const changes = [];
   state.holdings.forEach(h => {
     const quoteKey = h.market === "MF" ? h.isin : h.ticker;
     const quote = quotesObj[quoteKey] || quotesObj[h.ticker] || quotesObj[h.isin];
     if (quote && quote.price) {
       if (isValidQuote(quote.price, h.avgBuy)) {
-        h.currentPrice = quote.price;
-        updatedCount++;
+        if (quote.price !== h.currentPrice) {
+          changes.push({ id: h.id, direction: quote.price > h.currentPrice ? "up" : "down" });
+          h.currentPrice = quote.price;
+        }
       }
     }
   });
 
   saveHoldings();
   renderApp();
+  if (changes.length > 0) {
+    updateTableRows(changes);
+  }
 }
 
 function runSelectiveIntradayTicks() {
@@ -794,33 +801,8 @@ function runSelectiveIntradayTicks() {
   const { inOpen, usOpen } = state.marketStatus;
   if (!inOpen && !usOpen) return;
 
-  let movedCount = 0;
-  const changes = [];
-
-  state.holdings.forEach(h => {
-    if (h.type === "Mutual Fund" || h.market === "MF") return;
-
-    const isAssetMarketOpen = (h.market === "IN" && inOpen) || (h.market === "US" && usOpen);
-    if (!isAssetMarketOpen) return;
-
-    if (Math.random() < 0.4) {
-      const deltaPercent = (Math.random() * 0.4 - 0.2) / 100;
-      const proposedPrice = parseFloat((h.currentPrice * (1 + deltaPercent)).toFixed(2));
-
-      if (isValidQuote(proposedPrice, h.avgBuy)) {
-        const direction = proposedPrice > h.currentPrice ? "up" : "down";
-        h.currentPrice = proposedPrice;
-        changes.push({ id: h.id, direction });
-        movedCount++;
-      }
-    }
-  });
-
-  if (movedCount > 0) {
-    updateKPIsAndBreakdowns();
-    updateChartsAndMovers();
-    updateTableRows(changes);
-  }
+  // Poll real market quotes (never simulate fake random price walks)
+  fetchMarketQuotes(false);
 }
 
 // =============================================================================
@@ -1706,6 +1688,7 @@ function loadSavedHoldings() {
   localStorage.removeItem("EQUITY_TRACKER_HOLDINGS_V3_CLEAN");
   localStorage.removeItem("EQUITY_TRACKER_HOLDINGS_V4_EXACT");
   localStorage.removeItem("EQUITY_TRACKER_HOLDINGS_V5_DEC2026");
+  localStorage.removeItem("EQUITY_TRACKER_HOLDINGS_V6_DEC30");
   localStorage.removeItem("PORTFOLIO_TRACKER_HOLDINGS");
 
   const saved = localStorage.getItem(STORAGE_KEYS.HOLDINGS);
@@ -1849,7 +1832,7 @@ function initEventListeners() {
       showToast("Syncing live prices and FX rates...", "info");
 
       await fetchFxRate();
-      await fetchMarketQuotes();
+      await fetchMarketQuotes(true);
 
       setTimeout(() => {
         if (icon) icon.classList.remove("spinning");
@@ -2039,7 +2022,7 @@ async function init() {
   await fetchFxRate();
   await fetchMarketQuotes();
 
-  state.tickIntervalId = setInterval(runSelectiveIntradayTicks, 4000);
+  state.tickIntervalId = setInterval(runSelectiveIntradayTicks, 30000);
 }
 
 if (document.readyState === "loading") {

@@ -207,16 +207,11 @@ const server = http.createServer(async (req, res) => {
   // 4. API: Trigger Sync On Demand
   if (pathname === '/api/sync' && (req.method === 'POST' || req.method === 'GET')) {
     try {
-      const fx = await getLiveFx();
+      const { main: runQuoteUpdate } = require('./scripts/update-quotes');
+      await runQuoteUpdate();
       const quotes = getQuotesData();
-      if (!quotes.fx) quotes.fx = {};
-      quotes.fx.USD_INR = fx.USD_INR;
-      quotes.fx.lastUpdated = new Date().toISOString();
-      quotes.updatedAt = new Date().toISOString();
-      fs.writeFileSync(QUOTES_FILE, JSON.stringify(quotes, null, 2), 'utf8');
-
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, message: 'Sync complete', fx, updatedAt: quotes.updatedAt }));
+      res.end(JSON.stringify({ success: true, message: 'Sync complete', fx: quotes.fx, updatedAt: quotes.updatedAt, quotes: quotes.quotes }));
     } catch (err) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: false, error: err.message }));
