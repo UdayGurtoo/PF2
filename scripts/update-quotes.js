@@ -16,7 +16,7 @@ const HOLDINGS_REFERENCE = [
   { ticker: 'INFY.NS', isin: 'INE009A01021', gf: 'INFY:NSE', avgBuy: 989.25, type: 'Equity', market: 'IN' },
   { ticker: 'NMDC.NS', isin: 'INE584A01023', gf: 'NMDC:NSE', avgBuy: 76.52, type: 'Equity', market: 'IN' },
   { ticker: 'NTPC.NS', isin: 'INE733E01010', gf: 'NTPC:NSE', avgBuy: 323.25, type: 'Equity', market: 'IN' },
-  { ticker: 'SETFNIF50.NS', isin: 'INF200KA1FS1', gf: 'SETFNIF50:NSE', avgBuy: 238.19, type: 'ETF', market: 'IN' },
+  { ticker: 'SBINIFTY50.NS', isin: 'INF200KA1FS1', gf: 'SBINIFTY50:NSE', avgBuy: 238.19, type: 'ETF', market: 'IN' },
   { ticker: 'INF109K015M0', isin: 'INF109K015M0', gf: 'N/A', avgBuy: 92.79, type: 'Mutual Fund', market: 'MF' },
   { ticker: 'INF174K01LT0', isin: 'INF174K01LT0', gf: 'N/A', avgBuy: 149.79, type: 'Mutual Fund', market: 'MF' },
   { ticker: 'INF200K01TE8', isin: 'INF200K01TE8', gf: 'N/A', avgBuy: 217.62, type: 'Mutual Fund', market: 'MF' },
@@ -94,24 +94,44 @@ async function fetchAmfiNavs() {
   console.log('Fetching official AMFI NAV master file...');
   const navMap = {};
   try {
-    const res = await fetch('https://www.amfiindia.com/spages/NAVAll.txt');
+    const res = await fetch('https://www.amfiindia.com/spages/NAVAll.txt', {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const lines = text.split('\n');
 
+    // Detect column indices from header (supports both 8-column and legacy 6-column AMFI formats)
+    let isinGrowthIdx = 1;
+    let isinReinvIdx = 2;
+    let navIdx = 6;
+    const headerLine = lines.find(l => l.includes('Scheme Code') && l.includes('Net Asset Value'));
+    if (headerLine) {
+      const cols = headerLine.split(';').map(c => c.trim().toLowerCase());
+      const foundNav = cols.findIndex(c => c.includes('net asset value'));
+      if (foundNav !== -1) navIdx = foundNav;
+      const foundGrowth = cols.findIndex(c => c.includes('isin') && c.includes('growth'));
+      if (foundGrowth !== -1) isinGrowthIdx = foundGrowth;
+      const foundReinv = cols.findIndex(c => c.includes('isin') && c.includes('reinvestment'));
+      if (foundReinv !== -1) isinReinvIdx = foundReinv;
+    }
+
     for (const line of lines) {
       if (!line.includes(';')) continue;
       const parts = line.split(';');
-      if (parts.length >= 5) {
-        const isinGrowth = parts[1]?.trim();
-        const isinReinv = parts[2]?.trim();
-        const navStr = parts[4]?.trim();
-        const nav = parseFloat(navStr);
+      const idxToUse = parts.length > navIdx ? navIdx : (parts.length >= 6 ? 4 : -1);
+      if (idxToUse === -1) continue;
 
-        if (!isNaN(nav) && nav > 0) {
-          if (isinGrowth && isinGrowth.startsWith('INF')) navMap[isinGrowth] = nav;
-          if (isinReinv && isinReinv.startsWith('INF')) navMap[isinReinv] = nav;
-        }
+      const isinGrowth = parts[isinGrowthIdx]?.trim();
+      const isinReinv = parts[isinReinvIdx]?.trim();
+      const navStr = parts[idxToUse]?.trim();
+      const nav = parseFloat(navStr);
+
+      if (!isNaN(nav) && nav > 0) {
+        if (isinGrowth && isinGrowth.startsWith('INF')) navMap[isinGrowth] = nav;
+        if (isinReinv && isinReinv.startsWith('INF')) navMap[isinReinv] = nav;
       }
     }
     console.log(`  -> Successfully parsed ${Object.keys(navMap).length} AMFI NAV entries.`);
@@ -237,7 +257,11 @@ async function main() {
   console.log('================================================================');
 }
 
-main().catch(err => {
-  console.error('Fatal error in update-quotes script:', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch(err => {
+    console.error('Fatal error in update-quotes script:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { main, HOLDINGS_REFERENCE, isValidQuote, fetchFx, fetchYahooQuote, fetchAmfiNavs };

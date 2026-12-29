@@ -25,6 +25,8 @@ async function runTestSuite() {
   for (const added of ['GEV', 'AMAT', 'NFLX', 'KLAC', 'ADSK', 'BURL']) {
     if (!quotesData.quotes[added]) throw new Error(`${added} must be present in quotes.json`);
   }
+  if (quotesData.quotes['SETFNIF50.NS']) throw new Error('Stale SETFNIF50.NS should be replaced with SBINIFTY50.NS');
+  if (!quotesData.quotes['SBINIFTY50.NS']) throw new Error('SBINIFTY50.NS must be present in quotes.json');
   console.log(`✓ quotes.json valid with 21 active quotes, USD/INR = ₹${quotesData.fx.USD_INR}`);
 
   // 2. Verify DEFAULT_HOLDINGS and REALIZED_TRADES by evaluating definitions in app.js
