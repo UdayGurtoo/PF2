@@ -23,14 +23,17 @@ const HOLDINGS_REFERENCE = [
 
   // US Equities & ETFs (INDmoney 366136684)
   { ticker: 'GOOG', isin: 'US02079K1079', gf: 'GOOG:NASDAQ', avgBuy: 313.69, type: 'Equity', market: 'US' },
+  { ticker: 'NVDA', isin: 'US67066G1040', gf: 'NVDA:NASDAQ', avgBuy: 145.83, type: 'Equity', market: 'US' },
   { ticker: 'AMZN', isin: 'US0231351067', gf: 'AMZN:NASDAQ', avgBuy: 251.47, type: 'Equity', market: 'US' },
-  { ticker: 'KKR', isin: 'US48251W1045', gf: 'KKR:NYSE', avgBuy: 89.51, type: 'Equity', market: 'US' },
-  { ticker: 'NVDA', isin: 'US67066G1040', gf: 'NVDA:NASDAQ', avgBuy: 152.70, type: 'Equity', market: 'US' },
   { ticker: 'AVGO', isin: 'US11135F1012', gf: 'AVGO:NASDAQ', avgBuy: 326.55, type: 'Equity', market: 'US' },
-  { ticker: 'MA', isin: 'US57636Q1040', gf: 'MA:NYSE', avgBuy: 553.46, type: 'Equity', market: 'US' },
+  { ticker: 'GEV', isin: '', gf: 'GEV:NYSE', avgBuy: 810.24, type: 'Equity', market: 'US' },
+  { ticker: 'AMAT', isin: '', gf: 'AMAT:NASDAQ', avgBuy: 298.69, type: 'Equity', market: 'US' },
   { ticker: 'UBER', isin: 'US90353T1007', gf: 'UBER:NYSE', avgBuy: 69.30, type: 'Equity', market: 'US' },
   { ticker: 'AXON', isin: 'US05464C1018', gf: 'AXON:NASDAQ', avgBuy: 413.39, type: 'Equity', market: 'US' },
-  { ticker: 'BRK-B', isin: 'US0846707026', gf: 'BRK.B:NYSE', avgBuy: 501.97, type: 'Equity', market: 'US' }
+  { ticker: 'NFLX', isin: '', gf: 'NFLX:NASDAQ', avgBuy: 63.55, type: 'Equity', market: 'US' },
+  { ticker: 'KLAC', isin: '', gf: 'KLAC:NASDAQ', avgBuy: 139.95, type: 'Equity', market: 'US' },
+  { ticker: 'ADSK', isin: '', gf: 'ADSK:NASDAQ', avgBuy: 216.54, type: 'Equity', market: 'US' },
+  { ticker: 'BURL', isin: '', gf: 'BURL:NYSE', avgBuy: 218.79, type: 'Equity', market: 'US' }
 ];
 
 function isValidQuote(price, avgBuy) {
